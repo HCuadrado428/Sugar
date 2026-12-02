@@ -1,0 +1,214 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "sugar:block/stone_bumper",
+  "stone": "sugar:block/stone_bumper",
+  "band": "sugar:block/stone_bumper_band"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    10,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      6,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    10,
+    0
+   ],
+   "to": [
+    16,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      4,
+      16,
+      6
+     ],
+     "texture": "#band"
+    },
+    "south": {
+     "uv": [
+      0,
+      4,
+      16,
+      6
+     ],
+     "texture": "#band"
+    },
+    "east": {
+     "uv": [
+      0,
+      4,
+      16,
+      6
+     ],
+     "texture": "#band"
+    },
+    "west": {
+     "uv": [
+      0,
+      4,
+      16,
+      6
+     ],
+     "texture": "#band"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#band"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    12,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "texture": "#stone"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "texture": "#stone"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "texture": "#stone"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "texture": "#stone"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    }
+   }
+  }
+ ]
+}

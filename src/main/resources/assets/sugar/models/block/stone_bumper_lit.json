@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/cube_column",
-  "textures": {
-    "side": "sugar:block/stone_bumper_lit",
-    "end": "sugar:block/stone_bumper_lit_top"
-  }
-}

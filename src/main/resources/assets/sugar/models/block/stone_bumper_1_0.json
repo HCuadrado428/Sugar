@@ -1,0 +1,282 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "sugar:block/stone_bumper",
+  "stone": "sugar:block/stone_bumper",
+  "band": "sugar:block/stone_bumper_band"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    2
+   ],
+   "to": [
+    16,
+    4,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "south": {
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "east": {
+     "uv": [
+      2,
+      12,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "west": {
+     "uv": [
+      2,
+      12,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "up": {
+     "uv": [
+      0,
+      2,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "down": {
+     "uv": [
+      0,
+      2,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    4,
+    4
+   ],
+   "to": [
+    14,
+    6,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      10,
+      14,
+      12
+     ],
+     "texture": "#band"
+    },
+    "south": {
+     "uv": [
+      2,
+      10,
+      14,
+      12
+     ],
+     "texture": "#band"
+    },
+    "east": {
+     "uv": [
+      4,
+      10,
+      6,
+      12
+     ],
+     "texture": "#band"
+    },
+    "west": {
+     "uv": [
+      4,
+      10,
+      6,
+      12
+     ],
+     "texture": "#band"
+    },
+    "up": {
+     "uv": [
+      2,
+      4,
+      14,
+      6
+     ],
+     "texture": "#band"
+    },
+    "down": {
+     "uv": [
+      2,
+      4,
+      14,
+      6
+     ],
+     "texture": "#band"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    4,
+    6
+   ],
+   "to": [
+    16,
+    6,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      10,
+      16,
+      12
+     ],
+     "texture": "#band"
+    },
+    "south": {
+     "uv": [
+      0,
+      10,
+      16,
+      12
+     ],
+     "texture": "#band"
+    },
+    "east": {
+     "uv": [
+      6,
+      10,
+      16,
+      12
+     ],
+     "texture": "#band"
+    },
+    "west": {
+     "uv": [
+      6,
+      10,
+      16,
+      12
+     ],
+     "texture": "#band"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      16,
+      16
+     ],
+     "texture": "#band"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      16,
+      16
+     ],
+     "texture": "#band"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    6,
+    4
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      10
+     ],
+     "texture": "#stone"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      10
+     ],
+     "texture": "#stone"
+    },
+    "east": {
+     "uv": [
+      4,
+      0,
+      16,
+      10
+     ],
+     "texture": "#stone"
+    },
+    "west": {
+     "uv": [
+      4,
+      0,
+      16,
+      10
+     ],
+     "texture": "#stone"
+    },
+    "up": {
+     "uv": [
+      0,
+      4,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    },
+    "down": {
+     "uv": [
+      0,
+      4,
+      16,
+      16
+     ],
+     "texture": "#stone"
+    }
+   }
+  }
+ ]
+}

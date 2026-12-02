@@ -273,13 +273,15 @@ public class SugarGameTests {
     /** La Bestia rodando rebota en un rebotador de piedra: vuelve hacia atrás y el rebotador se ilumina. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void beastBouncesOffBumper(GameTestHelper helper) {
-        for (int z = -4; z <= 8; z++)
-            for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(10, y, z), com.sugar.registry.ModBlocks.STONE_BUMPER.get());
+        var bumper = (com.sugar.block.StoneBumperBlock) com.sugar.registry.ModBlocks.STONE_BUMPER.get();
+        for (int dy = 0; dy < 3; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) helper.setBlock(new BlockPos(11 + dx, 1 + dy, 2 + dz), bumper.piece(dx, dy, dz));
         AshBeast beast = helper.spawn(ModEntities.ASH_BEAST.get(), new BlockPos(2, 1, 2));
         helper.runAfterDelay(5, () -> beast.debugRoll(new net.minecraft.world.phys.Vec3(1, 0, 0)));
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(beast.bounces() >= 1, "La Bestia no rebota (fase " + beast.phase() + ")");
-            helper.assertTrue(beast.rollDir().x < 0, "No sale despedida hacia atrás: " + beast.rollDir());
+            helper.assertTrue(beast.firstBounce().x < -0.5, "No sale despedida hacia atrás: " + beast.firstBounce());
             beast.discard();
             helper.succeed();
         });
@@ -628,7 +630,7 @@ public class SugarGameTests {
             int bumpers = 0;
             for (BlockPos q : BlockPos.betweenClosed(alt.offset(-12, 0, -12), alt.offset(12, 4, 12)))
                 if (level.getBlockState(q).getBlock() instanceof com.sugar.block.StoneBumperBlock) bumpers++;
-            helper.assertTrue(bumpers == 60, "Rebotadores en la arena: " + bumpers);
+            helper.assertTrue(bumpers == 4 * 27, "Piezas de rebotador en la arena: " + bumpers);
             helper.assertTrue(totems.size() == 6, "Tótems en la arena: " + totems.size());
             boss.debugTotems();
             var lit = totems.stream().filter(t -> level.getBlockState(t).getValue(com.sugar.block.BossTotemBlock.CHARGED)).toList();

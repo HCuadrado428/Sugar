@@ -1,10 +1,166 @@
 {
   "variants": {
-    "lit=false": {
-      "model": "sugar:block/stone_bumper"
+    "level=0,lit=false,part=0": {
+      "model": "sugar:block/stone_bumper_0_0"
     },
-    "lit=true": {
-      "model": "sugar:block/stone_bumper_lit"
+    "level=0,lit=true,part=0": {
+      "model": "sugar:block/stone_bumper_0_0_lit"
+    },
+    "level=1,lit=false,part=0": {
+      "model": "sugar:block/stone_bumper_0_1"
+    },
+    "level=1,lit=true,part=0": {
+      "model": "sugar:block/stone_bumper_0_1_lit"
+    },
+    "level=2,lit=false,part=0": {
+      "model": "sugar:block/stone_bumper_0_2"
+    },
+    "level=2,lit=true,part=0": {
+      "model": "sugar:block/stone_bumper_0_2_lit"
+    },
+    "level=0,lit=false,part=1": {
+      "model": "sugar:block/stone_bumper_1_0"
+    },
+    "level=0,lit=true,part=1": {
+      "model": "sugar:block/stone_bumper_1_0_lit"
+    },
+    "level=1,lit=false,part=1": {
+      "model": "sugar:block/stone_bumper_1_1"
+    },
+    "level=1,lit=true,part=1": {
+      "model": "sugar:block/stone_bumper_1_1_lit"
+    },
+    "level=2,lit=false,part=1": {
+      "model": "sugar:block/stone_bumper_1_2"
+    },
+    "level=2,lit=true,part=1": {
+      "model": "sugar:block/stone_bumper_1_2_lit"
+    },
+    "level=0,lit=false,part=2": {
+      "model": "sugar:block/stone_bumper_2_0"
+    },
+    "level=0,lit=true,part=2": {
+      "model": "sugar:block/stone_bumper_2_0_lit"
+    },
+    "level=1,lit=false,part=2": {
+      "model": "sugar:block/stone_bumper_2_1"
+    },
+    "level=1,lit=true,part=2": {
+      "model": "sugar:block/stone_bumper_2_1_lit"
+    },
+    "level=2,lit=false,part=2": {
+      "model": "sugar:block/stone_bumper_2_2"
+    },
+    "level=2,lit=true,part=2": {
+      "model": "sugar:block/stone_bumper_2_2_lit"
+    },
+    "level=0,lit=false,part=3": {
+      "model": "sugar:block/stone_bumper_3_0"
+    },
+    "level=0,lit=true,part=3": {
+      "model": "sugar:block/stone_bumper_3_0_lit"
+    },
+    "level=1,lit=false,part=3": {
+      "model": "sugar:block/stone_bumper_3_1"
+    },
+    "level=1,lit=true,part=3": {
+      "model": "sugar:block/stone_bumper_3_1_lit"
+    },
+    "level=2,lit=false,part=3": {
+      "model": "sugar:block/stone_bumper_3_2"
+    },
+    "level=2,lit=true,part=3": {
+      "model": "sugar:block/stone_bumper_3_2_lit"
+    },
+    "level=0,lit=false,part=4": {
+      "model": "sugar:block/stone_bumper_4_0"
+    },
+    "level=0,lit=true,part=4": {
+      "model": "sugar:block/stone_bumper_4_0_lit"
+    },
+    "level=1,lit=false,part=4": {
+      "model": "sugar:block/stone_bumper_4_1"
+    },
+    "level=1,lit=true,part=4": {
+      "model": "sugar:block/stone_bumper_4_1_lit"
+    },
+    "level=2,lit=false,part=4": {
+      "model": "sugar:block/stone_bumper_4_2"
+    },
+    "level=2,lit=true,part=4": {
+      "model": "sugar:block/stone_bumper_4_2_lit"
+    },
+    "level=0,lit=false,part=5": {
+      "model": "sugar:block/stone_bumper_5_0"
+    },
+    "level=0,lit=true,part=5": {
+      "model": "sugar:block/stone_bumper_5_0_lit"
+    },
+    "level=1,lit=false,part=5": {
+      "model": "sugar:block/stone_bumper_5_1"
+    },
+    "level=1,lit=true,part=5": {
+      "model": "sugar:block/stone_bumper_5_1_lit"
+    },
+    "level=2,lit=false,part=5": {
+      "model": "sugar:block/stone_bumper_5_2"
+    },
+    "level=2,lit=true,part=5": {
+      "model": "sugar:block/stone_bumper_5_2_lit"
+    },
+    "level=0,lit=false,part=6": {
+      "model": "sugar:block/stone_bumper_6_0"
+    },
+    "level=0,lit=true,part=6": {
+      "model": "sugar:block/stone_bumper_6_0_lit"
+    },
+    "level=1,lit=false,part=6": {
+      "model": "sugar:block/stone_bumper_6_1"
+    },
+    "level=1,lit=true,part=6": {
+      "model": "sugar:block/stone_bumper_6_1_lit"
+    },
+    "level=2,lit=false,part=6": {
+      "model": "sugar:block/stone_bumper_6_2"
+    },
+    "level=2,lit=true,part=6": {
+      "model": "sugar:block/stone_bumper_6_2_lit"
+    },
+    "level=0,lit=false,part=7": {
+      "model": "sugar:block/stone_bumper_7_0"
+    },
+    "level=0,lit=true,part=7": {
+      "model": "sugar:block/stone_bumper_7_0_lit"
+    },
+    "level=1,lit=false,part=7": {
+      "model": "sugar:block/stone_bumper_7_1"
+    },
+    "level=1,lit=true,part=7": {
+      "model": "sugar:block/stone_bumper_7_1_lit"
+    },
+    "level=2,lit=false,part=7": {
+      "model": "sugar:block/stone_bumper_7_2"
+    },
+    "level=2,lit=true,part=7": {
+      "model": "sugar:block/stone_bumper_7_2_lit"
+    },
+    "level=0,lit=false,part=8": {
+      "model": "sugar:block/stone_bumper_8_0"
+    },
+    "level=0,lit=true,part=8": {
+      "model": "sugar:block/stone_bumper_8_0_lit"
+    },
+    "level=1,lit=false,part=8": {
+      "model": "sugar:block/stone_bumper_8_1"
+    },
+    "level=1,lit=true,part=8": {
+      "model": "sugar:block/stone_bumper_8_1_lit"
+    },
+    "level=2,lit=false,part=8": {
+      "model": "sugar:block/stone_bumper_8_2"
+    },
+    "level=2,lit=true,part=8": {
+      "model": "sugar:block/stone_bumper_8_2_lit"
     }
   }
 }

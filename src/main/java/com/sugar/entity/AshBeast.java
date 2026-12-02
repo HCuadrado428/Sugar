@@ -105,6 +105,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     private int stompCooldown;
     private int bombHits;
     private int bounces, lastBounce, rollBoost;
+    private Vec3 firstBounce = Vec3.ZERO;
     private int hintCooldown;
     private boolean enraged;
     private Vec3 rollDir = Vec3.ZERO;
@@ -163,7 +164,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
 
     public int bounces() { return bounces; }
 
-    public Vec3 rollDir() { return rollDir; }
+    public Vec3 firstBounce() { return firstBounce; }
 
     // ---------- Geometría ----------
 
@@ -533,6 +534,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
         double jitter = (random.nextDouble() - 0.5) * 0.25;
         d = new Vec3(d.x, 0, d.z).normalize();
         rollDir = new Vec3(d.x * Math.cos(jitter) - d.z * Math.sin(jitter), 0, d.x * Math.sin(jitter) + d.z * Math.cos(jitter)).normalize();
+        if (bounces == 1) firstBounce = rollDir;
         setPos(getX() + normal.x * 0.3, getY(), getZ() + normal.z * 0.3);
 
         if (bumper != null) {

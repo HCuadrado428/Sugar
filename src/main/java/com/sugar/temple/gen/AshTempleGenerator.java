@@ -269,17 +269,14 @@ public class AshTempleGenerator implements TempleGenerator {
         b.fill(CX - ARENA_R - 3, 0, CZ - 2, CX - ARENA_R + 4, 0, CZ + 2, Blocks.POLISHED_ANDESITE.defaultBlockState());   // puente
         b.air(CX - ARENA_R - 3, 1, CZ - 2, CX - ARENA_R + 4, 3, CZ + 2);
         b.set(CX, 0, CZ, ModBlocks.BOSS_ALTAR.get());
-        // Cuatro rebotadores de piedra (columnas en cruz de 3 de alto) alrededor del centro
-        BlockState bumper = ModBlocks.STONE_BUMPER.get().defaultBlockState();
+        // Cuatro rebotadores de piedra: columnas redondas de 3x3x3 hechas de piezas alrededor del centro
+        var bumper = (com.sugar.block.StoneBumperBlock) ModBlocks.STONE_BUMPER.get();
         for (int i = 0; i < 4; i++) {
             double a = Math.PI / 4 + Math.PI / 2 * i;
             int bx = CX + (int) Math.round(Math.cos(a) * 8), bz = CZ + (int) Math.round(Math.sin(a) * 8);
-            for (int y = 1; y <= 3; y++) {
-                b.set(bx, y, bz, bumper);
-                b.set(bx + 1, y, bz, bumper); b.set(bx - 1, y, bz, bumper);
-                b.set(bx, y, bz + 1, bumper); b.set(bx, y, bz - 1, bumper);
-            }
-            b.set(bx, 4, bz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+            for (int dy = 0; dy < 3; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dz = -1; dz <= 1; dz++) b.set(bx + dx, 1 + dy, bz + dz, bumper.piece(dx, dy, dz));
         }
         // Tres cuñas de piedra en diagonal que desvían la bola hacia los lados (la entrada, al oeste, queda libre)
         for (double a : new double[]{0, Math.PI / 2, -Math.PI / 2}) {
