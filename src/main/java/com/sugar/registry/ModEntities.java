@@ -42,7 +42,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<AshBeast>> ASH_BEAST = ENTITIES.register("ash_beast",
             () -> EntityType.Builder.of(AshBeast::new, MobCategory.MONSTER)
-                    .sized(3.4F, 3.0F).fireImmune().clientTrackingRange(12).updateInterval(1)
+                    .sized(5.1F, 4.5F).fireImmune().clientTrackingRange(12).updateInterval(1)
                     .build(SugarMod.id("ash_beast").toString()));
 
     public static final RegistryObject<EntityType<AshHatchling>> ASH_HATCHLING = ENTITIES.register("ash_hatchling",
@@ -67,7 +67,7 @@ public final class ModEntities {
 
     public static final RegistryObject<EntityType<ForgeForeman>> FORGE_FOREMAN = ENTITIES.register("forge_foreman",
             () -> EntityType.Builder.of(ForgeForeman::new, MobCategory.MONSTER)
-                    .sized(1.9F, 2.9F).fireImmune().clientTrackingRange(10)
+                    .sized(2.3F, 3.5F).fireImmune().clientTrackingRange(10)
                     .build(SugarMod.id("forge_foreman").toString()));
 
     public static final RegistryObject<EntityType<com.sugar.entity.NestMatriarch>> NEST_MATRIARCH = ENTITIES.register("nest_matriarch",

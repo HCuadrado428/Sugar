@@ -181,5 +181,9 @@ public final class ModBlocks {
             () -> new com.sugar.block.BossTotemBlock(eventBlock(MapColor.STONE).sound(SoundType.AMETHYST).noOcclusion()
                     .lightLevel(s -> s.getValue(com.sugar.block.BossTotemBlock.CHARGED) ? 12 : 2)));
 
+    public static final RegistryObject<Block> STONE_BUMPER = BLOCKS.register("stone_bumper",
+            () -> new com.sugar.block.StoneBumperBlock(eventBlock(MapColor.STONE).sound(SoundType.STONE)
+                    .lightLevel(s -> s.getValue(com.sugar.block.StoneBumperBlock.LIT) ? 9 : 0)));
+
     private ModBlocks() {}
 }

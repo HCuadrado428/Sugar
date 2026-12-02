@@ -59,13 +59,14 @@ import java.util.UUID;
  *  - INHALAR (3 s): abre la boca y aspira. Las Bombas de Ceniza cercanas acaban dentro; si traga
  *    suficientes (más cuantos más jugadores), queda ATURDIDA 8 s y recibe todo el daño.
  *    Si no, escupe FUEGO en abanico.
- *  - RODAR: se hace una bola y embiste rebotando contra las paredes, empujando a la gente hacia la lava.
+ *  - RODAR: se hace una bola y rebota por la sala como una bola de pinball: contra las paredes, las cuñas
+ *    y los rebotadores de piedra (que la lanzan más rápido). Cada rebote encadenado suena más agudo.
  *  - RUGIR: invoca Crías de Ceniza desde las grietas.
  * Fuera de la aturdida su coraza solo deja pasar el 20% del daño, y rodando es invulnerable.
- * Fase 2 (66%): sus pisotones abren GRIETAS DE LAVA en línea que revientan al poco; al chocar rodando
+ * Fase 2 (66%): sus pisotones abren GRIETAS en la piedra que revientan en esquirlas; al chocar rodando
  *   contra una pared caen rocas del techo.
  * Fase 3 (33%): TORMENTA DE CENIZA. Inhalar se vuelve un remolino que arrastra de verdad, sus pisotones
- *   lanzan ondas que hay que saltar, rueda dos veces seguidas y las grietas entran en erupción.
+ *   lanzan ondas que hay que saltar, rueda dos veces seguidas y la cueva se derrumba (lluvia de rocas).
  */
 public class AshBeast extends SugarBoss implements GeoEntity {
     public static final int STALK = 0, INHALE = 1, FIRE = 2, STUNNED = 3, CURL = 4, ROLLING = 5, UNCURL = 6, ROAR = 7, STOMP = 8, INTRO = 9, RECOVER = 10, FIRE_END = 11, RAGE = 12, FISSURE = 13;
@@ -93,7 +94,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     private static final RawAnimation A_INTRO = RawAnimation.begin().thenPlayAndHold(P + "intro");
 
     // Posición de la boca medida en el modelo (bloques): al inhalar y al escupir fuego
-    private static final double MOUTH_UP = 2.9, MOUTH_FWD = 3.9, FIRE_UP = 1.0, FIRE_FWD = 3.5;
+    private static final double MOUTH_UP = 4.35, MOUTH_FWD = 5.85, FIRE_UP = 1.5, FIRE_FWD = 5.25;
     private static final int INHALE_TIME = 60, FIRE_TIME = 36, STUN_TIME = 160, CURL_TIME = 12, ROLL_TIME = 120,
             UNCURL_TIME = 26, ROAR_TIME = 40, STOMP_TIME = 20;
     private static final int MAX_HATCHLINGS = 12;
@@ -103,7 +104,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     private int timer;
     private int stompCooldown;
     private int bombHits;
-    private int bounces;
+    private int bounces, lastBounce, rollBoost;
     private int hintCooldown;
     private boolean enraged;
     private Vec3 rollDir = Vec3.ZERO;
@@ -153,6 +154,16 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     public void debugSetPhase(int p) {
         setPhase(p);
     }
+
+    /** Solo para las pruebas: rueda en una dirección. */
+    public void debugRoll(Vec3 dir) {
+        rollDir = dir.normalize();
+        setPhase(ROLLING);
+    }
+
+    public int bounces() { return bounces; }
+
+    public Vec3 rollDir() { return rollDir; }
 
     // ---------- Geometría ----------
 
@@ -339,7 +350,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
         if (target == null) return;
         double dist = distanceTo(target);
         getLookControl().setLookAt(target, 20, 20);
-        if (dist > 4.0) {
+        if (dist > 5.5) {
             if (timer % 10 == 1) getNavigation().moveTo(target, 1.0);
         } else {
             getNavigation().stop();
@@ -369,11 +380,11 @@ public class AshBeast extends SugarBoss implements GeoEntity {
         Vec3 fwd = forward();
         if (timer > 8) {
             // Aspira: arrastra bombas y empuja un poco a los jugadores hacia la boca
-            for (AshBomb bomb : level.getEntitiesOfClass(AshBomb.class, getBoundingBox().inflate(10), b -> !b.isSwallowed())) {
+            for (AshBomb bomb : level.getEntitiesOfClass(AshBomb.class, getBoundingBox().inflate(13), b -> !b.isSwallowed())) {
                 Vec3 to = bomb.position().subtract(mouth);
                 double d = to.length();
-                if (d < 1.8) { bomb.swallow(this); continue; }
-                if (d < 10 && to.normalize().dot(fwd) > 0.35) bomb.pull(mouth, 0.16);
+                if (d < 2.6) { bomb.swallow(this); continue; }
+                if (d < 13 && to.normalize().dot(fwd) > 0.35) bomb.pull(mouth, 0.16);
             }
             for (ServerPlayer p : targets(level)) {
                 Vec3 to = p.position().subtract(mouth);
@@ -457,7 +468,8 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     }
 
     private void roll(ServerLevel level) {
-        double speed = enraged ? 0.85 : 0.7;
+        double speed = (enraged ? 0.85 : 0.7) * (rollBoost > 0 ? 1.45 : 1.0);
+        if (rollBoost > 0) rollBoost--;
         Vec3 v = getDeltaMovement();
         setDeltaMovement(rollDir.x * speed, v.y, rollDir.z * speed);
         turnTo(rollDir.x, rollDir.z, 30);
@@ -478,30 +490,71 @@ public class AshBeast extends SugarBoss implements GeoEntity {
             p.push(away.x * 1.6 + rollDir.x * 0.6, 0.55, away.z * 1.6 + rollDir.z * 0.6);
             p.hurtMarked = true;
         }
-        // Rebota contra las paredes
-        if (horizontalCollision && timer > 3) {
-            bounces++;
-            level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.5F, 0.6F);
-            level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.0, getZ(), 2, 0.5, 0.5, 0.5, 0.0);
-            shake(stage() >= 2 ? 2.2F : 1.2F, 12);
-            if (stage() >= 2) {
-                // El golpe contra la pared suelta rocas del techo alrededor
-                int n = 3 + scaledPlayers() / 10;
-                for (int i = 0; i < n; i++) {
-                    double a = random.nextDouble() * Math.PI * 2, d = 1.5 + random.nextDouble() * 5;
-                    rockFromCeiling(level, getX() + Math.cos(a) * d - rollDir.x * 2, getZ() + Math.sin(a) * d - rollDir.z * 2, scaledDamage(7.0F));
-                }
-            }
-            ServerPlayer next = randomTarget(level);
-            Vec3 nd = next != null ? new Vec3(next.getX() - getX(), 0, next.getZ() - getZ()) : rollDir.scale(-1);
-            double jitter = (random.nextDouble() - 0.5) * 0.6;
-            nd = nd.normalize();
-            rollDir = new Vec3(nd.x * Math.cos(jitter) - nd.z * Math.sin(jitter), 0, nd.x * Math.sin(jitter) + nd.z * Math.cos(jitter)).normalize();
-            setDeltaMovement(rollDir.scale(0.3).add(0, 0.25, 0));
-        }
-        if (bounces > (enraged ? 3 : 2) || timer >= ROLL_TIME) {
+        // Rebota como una bola: contra las paredes, las cuñas y los rebotadores de piedra
+        if (horizontalCollision && timer > 3 && tickCount - lastBounce > 3) bounce(level);
+        if (bounces > (enraged ? 9 : 7) || timer >= ROLL_TIME) {
             setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
             setPhase(UNCURL);
+        }
+    }
+
+    /**
+     * Rebote: busca alrededor qué la ha parado (prueba 16 direcciones a la altura de su cuerpo) y refleja la
+     * dirección sobre esa pared. Si es un rebotador de piedra, sale despedida más rápido. A veces se tuerce
+     * un poco hacia un jugador para seguir siendo peligrosa.
+     */
+    private void bounce(ServerLevel level) {
+        lastBounce = tickCount;
+        bounces++;
+        double reach = getBbWidth() / 2 + 0.8;
+        Vec3 normal = Vec3.ZERO;
+        BlockPos bumper = null;
+        for (int i = 0; i < 16; i++) {
+            double a = Math.PI * 2 * i / 16;
+            Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+            for (double h : new double[]{0.5, 1.5, 2.5}) {
+                BlockPos bp = BlockPos.containing(getX() + dir.x * reach, getY() + h, getZ() + dir.z * reach);
+                var st = level.getBlockState(bp);
+                if (st.isAir() || st.getCollisionShape(level, bp).isEmpty()) continue;
+                normal = normal.subtract(dir);
+                if (st.getBlock() instanceof com.sugar.block.StoneBumperBlock) bumper = bp;
+                break;
+            }
+        }
+        if (normal.lengthSqr() < 1.0E-4) normal = rollDir.scale(-1);
+        normal = normal.normalize();
+        Vec3 d = rollDir.subtract(normal.scale(2 * rollDir.dot(normal)));
+        if (d.dot(normal) < 0.25) d = d.add(normal.scale(0.25 - d.dot(normal)));
+        ServerPlayer next = random.nextFloat() < 0.35 ? randomTarget(level) : null;
+        if (next != null) {
+            Vec3 toward = new Vec3(next.getX() - getX(), 0, next.getZ() - getZ()).normalize();
+            if (toward.dot(normal) > 0) d = d.normalize().add(toward.scale(0.6));
+        }
+        double jitter = (random.nextDouble() - 0.5) * 0.25;
+        d = new Vec3(d.x, 0, d.z).normalize();
+        rollDir = new Vec3(d.x * Math.cos(jitter) - d.z * Math.sin(jitter), 0, d.x * Math.sin(jitter) + d.z * Math.cos(jitter)).normalize();
+        setPos(getX() + normal.x * 0.3, getY(), getZ() + normal.z * 0.3);
+
+        if (bumper != null) {
+            com.sugar.block.StoneBumperBlock.bump(level, bumper, bounces);
+            rollBoost = 20;
+            setDeltaMovement(rollDir.scale(1.1).add(0, 0.2, 0));
+            shake(0.8F, 8);
+        } else {
+            level.playSound(null, blockPosition(), SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 2.5F, 0.5F);
+            level.playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 3.0F, 0.6F + bounces * 0.08F);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()),
+                    getX() - normal.x * reach, getY() + 1.5, getZ() - normal.z * reach, 30, 0.6, 0.8, 0.6, 0.15);
+            shake(stage() >= 2 ? 1.8F : 1.0F, 10);
+            if (stage() >= 2 && bounces % 2 == 0) {
+                // Los golpes fuertes contra la pared sueltan rocas del techo
+                int n = 2 + scaledPlayers() / 12;
+                for (int i = 0; i < n; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, dd = 1.5 + random.nextDouble() * 5;
+                    rockFromCeiling(level, getX() + Math.cos(a) * dd + normal.x * 3, getZ() + Math.sin(a) * dd + normal.z * 3, scaledDamage(7.0F));
+                }
+            }
+            setDeltaMovement(rollDir.scale(0.4).add(0, 0.2, 0));
         }
     }
 
@@ -534,8 +587,8 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     private void summonHatchlings(ServerLevel level) {
         int count = Math.min(MAX_HATCHLINGS - hatchlingCount(level), 2 + scaledPlayers() / 8);
         if (count <= 0) return;
-        List<BlockPos> spots = new ArrayList<>(templeData().map(d -> TempleService.positionsOf(level, d, MagmaVentBlock.class)).orElse(List.of()));
-        if (spots.isEmpty()) {
+        List<BlockPos> spots = new ArrayList<>();
+        {
             for (int i = 0; i < 6; i++) {
                 double a = Math.PI * 2 * i / 6;
                 spots.add(BlockPos.containing(getX() + Math.cos(a) * 6, getY() - 1, getZ() + Math.sin(a) * 6));
@@ -549,7 +602,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
             h.moveTo(s.getX() + 0.5, s.getY(), s.getZ() + 0.5, random.nextFloat() * 360, 0);
             h.finalizeSpawn(level, level.getCurrentDifficultyAt(s), MobSpawnType.MOB_SUMMONED, null, null);
             level.addFreshEntity(h);
-            level.sendParticles(ParticleTypes.LAVA, s.getX() + 0.5, s.getY() + 0.2, s.getZ() + 0.5, 8, 0.3, 0.2, 0.3, 0.0);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), s.getX() + 0.5, s.getY() + 0.2, s.getZ() + 0.5, 12, 0.3, 0.2, 0.3, 0.1);
             level.sendParticles(ParticleTypes.LARGE_SMOKE, s.getX() + 0.5, s.getY() + 0.5, s.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.02);
         }
     }
@@ -557,12 +610,12 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     private void enrage(ServerLevel level) {
         enraged = true;
         level.playSound(null, blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 5.0F, 0.4F);
-        templeData().ifPresent(d -> {
-            List<BlockPos> cracks = new ArrayList<>(TempleService.positionsOf(level, d, MagmaVentBlock.class));
-            Collections.shuffle(cracks);
-            for (int i = 0; i < cracks.size() / 2; i++) MagmaVentBlock.setErupting(level, cracks.get(i), true);
-            TempleService.actionbar(level, d, Component.literal("¡El suelo se agrieta!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
-        });
+        for (int i = 0; i < 6 + scaledPlayers() / 6; i++) {
+            double a = random.nextDouble() * Math.PI * 2, d = 4 + random.nextDouble() * 12;
+            rockFromCeiling(level, getX() + Math.cos(a) * d, getZ() + Math.sin(a) * d, scaledDamage(6.0F));
+        }
+        templeData().ifPresent(d -> TempleService.actionbar(level, d,
+                Component.literal("¡La cueva se derrumba!").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)));
     }
 
     // ---------- Cambios de fase ----------
@@ -594,24 +647,19 @@ public class AshBeast extends SugarBoss implements GeoEntity {
                 announceStage(Component.literal("¡Tormenta de ceniza! Su aliento os arrastra").withStyle(ChatFormatting.GRAY));
                 enrage(level);
             } else {
-                announceStage(Component.literal("¡Cada pisotón abre grietas de lava!").withStyle(ChatFormatting.GOLD));
-                templeData().ifPresent(d -> {
-                    List<BlockPos> cracks = new ArrayList<>(TempleService.positionsOf(level, d, MagmaVentBlock.class));
-                    Collections.shuffle(cracks);
-                    for (int i = 0; i < cracks.size() / 4; i++) MagmaVentBlock.setErupting(level, cracks.get(i), true);
-                });
+                announceStage(Component.literal("¡Cada pisotón agrieta la piedra!").withStyle(ChatFormatting.GOLD));
             }
         }
         if (timer > 21 && timer < 45 && timer % 4 == 0) {
             for (int i = 0; i < 3; i++) {
                 double a = random.nextDouble() * Math.PI * 2, d = 3 + random.nextDouble() * 10;
-                Fx.particles(level, ParticleTypes.LAVA, getX() + Math.cos(a) * d, getY() + 0.2, getZ() + Math.sin(a) * d, 3, 0.3, 0.1, 0.3, 0);
+                Fx.particles(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), getX() + Math.cos(a) * d, getY() + 0.2, getZ() + Math.sin(a) * d, 6, 0.3, 0.1, 0.3, 0.1);
             }
         }
         if (timer >= RAGE_TIME) setPhase(STALK);
     }
 
-    /** Grietas de lava: pisa fuerte, el suelo se resquebraja en líneas y al poco revientan en fuego. */
+    /** Grietas: pisa fuerte, la piedra se resquebraja en líneas y al poco revientan en esquirlas. */
     private void fissureTick(ServerLevel level, @Nullable ServerPlayer target) {
         if (target != null && timer < FISSURE_CRACK) turnTo(target.getX() - getX(), target.getZ() - getZ(), 10);
         double len = stage() >= 3 ? 16 : 13;
@@ -646,9 +694,8 @@ public class AshBeast extends SugarBoss implements GeoEntity {
             for (Vec3[] f : fissures) {
                 for (double t = 2; t <= len; t += 1.0) {
                     Vec3 p = f[0].add(f[1].scale(t));
-                    Fx.particles(level, ParticleTypes.FLAME, p.x, p.y, p.z, 0, 0, 1, 0, 0.35 + random.nextDouble() * 0.25);
-                    Fx.particles(level, ParticleTypes.FLAME, p.x, p.y + 0.5, p.z, 3, 0.15, 0.5, 0.15, 0.02);
-                    if (random.nextInt(3) == 0) Fx.particles(level, ParticleTypes.LAVA, p.x, p.y + 0.3, p.z, 1, 0.1, 0.1, 0.1, 0);
+                    Fx.particles(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.x, p.y + 0.3, p.z, 8, 0.2, 0.6, 0.2, 0.3);
+                    Fx.particles(level, ParticleTypes.CLOUD, p.x, p.y + 0.4, p.z, 1, 0.1, 0.3, 0.1, 0.02);
                 }
             }
             for (ServerPlayer p : targets(level)) {
@@ -659,8 +706,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
                     double across = Math.abs(rel.x * f[1].z - rel.z * f[1].x);
                     if (across > 1.1) continue;
                     p.hurt(damageSources().mobAttack(this), scaledDamage(8.0F));
-                    p.setSecondsOnFire(5);
-                    p.push(0, 0.8, 0);
+                    p.push(0, 0.9, 0);
                     p.hurtMarked = true;
                     break;
                 }
@@ -712,7 +758,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
     public void die(DamageSource source) {
         if (level() instanceof ServerLevel level) {
             templeData().ifPresent(d -> {
-                for (BlockPos c : TempleService.positionsOf(level, d, MagmaVentBlock.class)) MagmaVentBlock.setErupting(level, c, false);
+                for (BlockPos c : TempleService.positionsOf(level, d, MagmaVentBlock.class)) MagmaVentBlock.setErupting(level, c, false);   // por si quedaba alguno
             });
             for (AshHatchling h : level.getEntitiesOfClass(AshHatchling.class, new AABB(blockPosition()).inflate(64))) h.crumble();
         }

@@ -10,7 +10,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 public class ForgeForemanRenderer extends GeoEntityRenderer<ForgeForeman> {
     public ForgeForemanRenderer(EntityRendererProvider.Context context) {
         super(context, new DefaultedEntityGeoModel<>(SugarMod.id("forge_foreman")));
-        this.shadowRadius = 1.2F;
+        this.shadowRadius = 1.4F;
+        withScale(1.2F);
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 

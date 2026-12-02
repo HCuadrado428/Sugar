@@ -8,7 +8,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 public class AshBeastRenderer extends GeoEntityRenderer<AshBeast> {
     public AshBeastRenderer(EntityRendererProvider.Context context) {
         super(context, new AshBeastModel<>());
-        this.shadowRadius = 2.0F;
+        this.shadowRadius = 3.0F;
+        withScale(1.5F);
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 

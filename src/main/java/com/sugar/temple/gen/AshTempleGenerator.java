@@ -252,34 +252,56 @@ public class AshTempleGenerator implements TempleGenerator {
                 }
             }
         }
-        // Suelo, foso de lava junto a la pared y puente de entrada
-        BlockState lava = ModBlocks.RISING_MAGMA.get().defaultBlockState();
+        // Suelo de piedra con anillos tallados: la sala es una mesa de rebotes para la Bestia (sin lava)
         for (int dx = -ARENA_R; dx <= ARENA_R; dx++) {
             for (int dz = -ARENA_R; dz <= ARENA_R; dz++) {
                 double d = Math.sqrt(dx * dx + dz * dz);
                 if (d > ARENA_R) continue;
-                if (d >= ARENA_R - 2.5) {
-                    b.set(CX + dx, 0, CZ + dz, lava);
-                    b.set(CX + dx, -1, CZ + dz, lava);
-                } else {
-                    b.set(CX + dx, 0, CZ + dz, d < 3.5 ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState()
-                            : ((int) d) % 5 == 0 ? Blocks.DEEPSLATE_TILES.defaultBlockState() : floor.get());
-                }
+                BlockState st;
+                if (d < 2.5) st = Blocks.CHISELED_STONE_BRICKS.defaultBlockState();
+                else if (d < 3.5 || Math.abs(d - 10.5) < 0.5 || d > ARENA_R - 1) st = Blocks.POLISHED_ANDESITE.defaultBlockState();
+                else if (((dx * 7 + dz * 13) & 7) == 0) st = Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+                else st = Blocks.STONE_BRICKS.defaultBlockState();
+                b.set(CX + dx, 0, CZ + dz, st);
+                b.set(CX + dx, -1, CZ + dz, Blocks.STONE.defaultBlockState());
             }
         }
-        b.fill(CX - ARENA_R - 3, 0, CZ - 2, CX - ARENA_R + 4, 0, CZ + 2, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState());   // puente
+        b.fill(CX - ARENA_R - 3, 0, CZ - 2, CX - ARENA_R + 4, 0, CZ + 2, Blocks.POLISHED_ANDESITE.defaultBlockState());   // puente
         b.air(CX - ARENA_R - 3, 1, CZ - 2, CX - ARENA_R + 4, 3, CZ + 2);
         b.set(CX, 0, CZ, ModBlocks.BOSS_ALTAR.get());
+        // Cuatro rebotadores de piedra (columnas en cruz de 3 de alto) alrededor del centro
+        BlockState bumper = ModBlocks.STONE_BUMPER.get().defaultBlockState();
+        for (int i = 0; i < 4; i++) {
+            double a = Math.PI / 4 + Math.PI / 2 * i;
+            int bx = CX + (int) Math.round(Math.cos(a) * 8), bz = CZ + (int) Math.round(Math.sin(a) * 8);
+            for (int y = 1; y <= 3; y++) {
+                b.set(bx, y, bz, bumper);
+                b.set(bx + 1, y, bz, bumper); b.set(bx - 1, y, bz, bumper);
+                b.set(bx, y, bz + 1, bumper); b.set(bx, y, bz - 1, bumper);
+            }
+            b.set(bx, 4, bz, Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
+        // Tres cuñas de piedra en diagonal que desvían la bola hacia los lados (la entrada, al oeste, queda libre)
+        for (double a : new double[]{0, Math.PI / 2, -Math.PI / 2}) {
+            double cx = Math.cos(a) * 13, cz = Math.sin(a) * 13;
+            double ux = -Math.sin(a) + Math.cos(a), uz = Math.cos(a) + Math.sin(a);
+            double len = Math.sqrt(ux * ux + uz * uz);
+            ux /= len; uz /= len;
+            for (double t = -2.5; t <= 2.5; t += 0.5) {
+                int x = CX + (int) Math.round(cx + ux * t), z = CZ + (int) Math.round(cz + uz * t);
+                b.set(x, 1, z, Blocks.POLISHED_ANDESITE.defaultBlockState());
+                b.set(x, 2, z, Blocks.STONE_BRICK_WALL.defaultBlockState());
+            }
+        }
+        // Tótems del jefe (pilares de ceniza) y arbustos de bombas junto a la pared
         for (int i = 0; i < 6; i++) {
             double a = Math.PI * 2 * i / 6 + Math.PI / 6;
-            b.set(CX + (int) Math.round(Math.cos(a) * 14), 1, CZ + (int) Math.round(Math.sin(a) * 14), ModBlocks.BOMB_BUSH.get());
-            b.set(CX + (int) Math.round(Math.cos(a - Math.PI / 6) * 9), 0, CZ + (int) Math.round(Math.sin(a - Math.PI / 6) * 9), ModBlocks.MAGMA_VENT.get());
-        }
-        // Tótems del jefe: seis pilares de ceniza, por fuera de los respiraderos
-        for (int i = 0; i < 6; i++) {
-            double a = Math.PI * 2 * i / 6;
-            b.set(CX + (int) Math.round(Math.cos(a) * 14), 1, CZ + (int) Math.round(Math.sin(a) * 14),
+            b.set(CX + (int) Math.round(Math.cos(a) * 17), 1, CZ + (int) Math.round(Math.sin(a) * 17),
                     ModBlocks.BOSS_TOTEM.get().defaultBlockState().setValue(com.sugar.block.BossTotemBlock.KIND, 1));
+        }
+        for (int i : new int[]{0, 1, 2, 4, 5}) {
+            double a = Math.PI * 2 * i / 6;
+            b.set(CX + (int) Math.round(Math.cos(a) * 17), 1, CZ + (int) Math.round(Math.sin(a) * 17), ModBlocks.BOMB_BUSH.get());
         }
         // Luces en la cúpula
         for (int i = 0; i < 10; i++) {

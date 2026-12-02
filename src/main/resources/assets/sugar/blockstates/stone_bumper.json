@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "sugar:block/stone_bumper"
+    },
+    "lit=true": {
+      "model": "sugar:block/stone_bumper_lit"
+    }
+  }
+}
