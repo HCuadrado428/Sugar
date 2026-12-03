@@ -19,12 +19,12 @@ C_BD, C_SD, C_CYM = 36, 38, 57
 VEL = {"X": 1.0, "x": .72, "o": .45}
 
 class Score:
-    def __init__(self, beat, beats, inst, pads=(), kit=118, orch=127):
+    def __init__(self, beat, beats, inst, pads=(), kit=118, orch=127, wet=.36, tail=2.4):
         """inst: nombre -> (programa GM, volumen, pan). 'kit' y 'orch' son los dos kits de percusión."""
         self.beat, self.beats, self.ev, self.rng = beat, beats, [], np.random.default_rng(11)
         self.inst, self.ch, free = inst, {"kit": 9}, [c for c in range(16) if c != 9]
         for name in list(inst) + ["orch"]: self.ch[name] = free.pop(0)
-        self.kitvol, self.orchvol = kit, orch
+        self.kitvol, self.orchvol, self.wet, self.tail = kit, orch, wet, tail
         self.pads, self.drums = pads, ("kit", "orch", "taiko", "timp", "tom")
     def _ev(self, t, kind, ch, a, b):
         for rep in (0, 1): self.ev.append((t + rep * self.beats * self.beat, kind, self.ch[ch], a, b))
@@ -49,17 +49,28 @@ class Score:
     def roll(self, ch, key, at, dur, v0, v1, step=.125):
         n = int(dur / step)
         for i in range(n): self.note(ch, at + i * step, key, step, v0 + (v1 - v0) * i / max(1, n - 1))
-    def sing(self, ch, notes, vel, shift=0, at0=0):
+    def echo(self, names, delay, gains=(.5, .25)):
+        """Eco: repite lo tocado por esos instrumentos, cada vez más flojo (para el santuario del Tamborilero)."""
+        chs = {self.ch[n] for n in names}; extra = []
+        for t, kind, ch, a, b in self.ev:
+            if ch in chs and kind in (0, 1):
+                for i, g in enumerate(gains): extra.append((t + delay * (i + 1) * self.beat, kind, ch, a, max(1, int(b * g)) if kind else 0))
+        self.ev += extra
+    def sing(self, ch, notes, vel, shift=0, at0=0, glide=False):
         """Melodía ligada: cada nota solapa un poco con la siguiente, crece hasta su centro y lleva vibrato si es larga."""
+        prev = None
         for at, key, dur in notes:
             at += at0; secs = dur * self.beat
+            slide = 0 if not glide or prev is None else max(-2, min(2, prev - key)) * 4096      # entra desde la nota anterior
+            prev = key
             self.note(ch, at, key + shift, dur * 1.04, vel * (1.06 if at % 4 == 0 else 1.0))
             steps = max(2, int(secs / .04))
             for i in range(steps):
                 x = i / (steps - 1)
                 self._ev(at * self.beat + x * secs * .98, 2, ch, 11, int(84 + 43 * np.sin(np.pi * min(1, x * 1.25)) ** .8))
-                if secs > .45 and x * secs > .22:                       # vibrato de ±11 cents a 5,6 Hz
-                    self._ev(at * self.beat + x * secs * .98, 3, ch, int(8192 + 450 * np.sin(2 * np.pi * 5.6 * x * secs)), 0)
+                bend = slide * max(0, 1 - x * secs / .09) if slide else 0
+                if secs > .45 and x * secs > .22: bend += 450 * np.sin(2 * np.pi * 5.6 * x * secs)    # vibrato de ±11 cents
+                if bend or slide: self._ev(at * self.beat + x * secs * .98, 3, ch, int(max(0, min(16383, 8192 + bend))), 0)
             self._ev((at + dur) * self.beat, 3, ch, 8192, 0)
     def breathe(self):
         for ch in self.pads:                                            # los colchones crecen hacia el centro de cada frase
@@ -86,12 +97,12 @@ class Score:
             elif kind == 2: s.control_change(ch, a, b)
             else: s.pitchbend(ch, a)
         if pos < total: out[pos:] = np.frombuffer(s.generate(total - pos), np.float32).reshape(-1, 2)
-        rng = np.random.default_rng(3); m = int(2.6 * SR); b, a = butter(2, 3800 / (SR / 2)); bl, al = butter(2, 110 / (SR / 2))
+        rng = np.random.default_rng(3); m = int((self.tail + .4) * SR); b, a = butter(2, 3800 / (SR / 2)); bl, al = butter(2, 110 / (SR / 2))
         wet = np.zeros_like(out)
         for c in (0, 1):                                                # sala grande: 2,6 s de cola con 30 ms de retardo inicial
-            ir = lfilter(b, a, rng.standard_normal(m)) * np.exp(-np.arange(m) / SR * 2.4); ir[:int(.03 * SR)] = 0
+            ir = lfilter(b, a, rng.standard_normal(m)) * np.exp(-np.arange(m) / SR * 6 / self.tail); ir[:int(.03 * SR)] = 0
             wet[:, c] = fftconvolve(out[:, c], ir / np.sqrt((ir ** 2).sum()))[:total]
-        x = out + .36 * wet
+        x = out + self.wet * wet
         for c in (0, 1): x[:, c] += .45 * lfilter(bl, al, x[:, c])      # peso en los graves
         x = x[n:2 * n]
         if solo: np.save(f"/tmp/solo_{name}.npy", x); return
@@ -109,7 +120,7 @@ class Score:
 # =====================================================================================================
 def serpent(lvl):
     inst = {"str": (48, 127, 40), "bass": (43, 127, 88), "trem": (44, 100, 52), "horn": (60, 127, 44), "tpt": (56, 127, 72),
-            "tbn": (57, 127, 84), "tuba": (58, 120, 80), "brass": (61, 112, 76), "choir": (52, 118, 64), "oboe": (68, 110, 58), "flute": (73, 95, 70),
+            "tbn": (57, 127, 84), "tuba": (58, 120, 80), "brass": (61, 112, 76), "choir": (52, 118, 64), "shanai": (111, 76, 58), "bell": (14, 104, 70),
             "harp": (46, 100, 36), "taiko": (116, 62, 64), "timp": (47, 80, 80)}
     S = Score(60 / 168 * (1 if lvl < 3 else .93), 128, inst, pads=("trem",), kit=70, orch=58)
     D, Eb, Cm, Gm = (38, 4), (39, 4), (36, 3), (43, 3)
@@ -123,23 +134,26 @@ def serpent(lvl):
           (16, 70, .5), (16.5, 72, .5), (17, 74, 1), (18, 72, .5), (18.5, 70, .5), (19, 69, 1), (20, 70, 1.5), (21.5, 74, .5), (22, 79, 2),
           (24, 79, 1), (25, 75, 1), (26, 70, 1), (27, 67, 1), (28, 63, .5), (28.5, 67, .5), (29, 70, .5), (29.5, 75, .5), (30, 79, .5), (30.5, 82, .5), (31, 86, 1)]
     A3 = A[:12] + [(16, 72, 2), (18, 75, 2), (20, 79, 2), (22, 82, 1), (23, 81, 1), (24, 81, 1), (25, 78, 1), (26, 74, 2), (28, 74, 4)]
-    S.sing("horn", A1, 120); S.sing("tbn", A1, 96, -12)
+    S.sing("shanai", A1, 112, 0, 0, glide=True); S.sing("horn", A1, 104); S.sing("tbn", A1, 92, -12)
     S.sing("tpt", A2, 104, 12, 32); S.sing("horn", A2, 108, 0, 32); S.sing("choir", A2, 92, 12, 32)
-    S.sing("oboe", Bm, 112, 0, 64); S.sing("flute", [n for n in Bm if n[0] >= 16], 92, 12, 64)
-    S.sing("tpt", A3, 110, 12, 96); S.sing("horn", A3, 114, 0, 96); S.sing("tbn", A3, 108, -12, 96); S.sing("choir", A3, 98, 12, 96)
+    S.sing("shanai", Bm, 122, 0, 64, glide=True)                       # el encantador, solo, deslizándose entre notas
+    S.sing("shanai", A3, 104, 12, 96, glide=True); S.sing("tpt", A3, 110, 12, 96); S.sing("horn", A3, 114, 0, 96); S.sing("tbn", A3, 108, -12, 96); S.sing("choir", A3, 98, 12, 96)
     for b, (r, third) in enumerate(prog):
         sec, at = b // 8, b * 4; tri = [r + 12, r + 12 + third, r + 19]
         if sec == 2:                                                    # B: cuerdas tenidas, arpa y bajo en pizzicato
-            S.chord("choir", at, tri, 4, 62); S.note("bass", at, r - 12, 1.5, 85); S.note("bass", at + 2, r - 5, 1.5, 70)
-            for i, k in enumerate([0, third, 7, 12, 12 + third, 12, 7, third]): S.note("harp", at + i * .5, r + 12 + k, .6, 78)
-            S.pat("kit", BONGO_H, "x..x..x.x..x.x..", .25, at, 70); S.pat("kit", SHAKER, "x.o.x.o.x.o.x.o.", .25, at, 55)
+            S.chord("choir", at, tri, 4, 62); S.note("bass", at, r - 12, 1.5, 66); S.note("bass", at + 2, r - 5, 1.5, 54)
+            for i, k in enumerate([0, third, 7, 12, 12 + third, 12, 7, third]): S.note("harp", at + i * .5, r + 12 + k, .6, 58)
+            S.pat("kit", BONGO_H, "x..x..x.x..x.x..", .25, at, 70)
+            S.roll("kit", 69, at + 3, 1, 30, 95, .0625)                 # cascabel de serpiente al final de cada compás
             continue
         figure = [0, 0, 1 if third == 4 else 2, 0, 0, 0, third, 0, 0, 0, 7, 0, 0, third, 7, 12]      # ostinato de semicorcheas
         for i, k in enumerate(figure): S.note("str", at + i * .25, r + 12 + k, .2, (98 if i % 4 == 0 else 72) * (.8 if sec == 0 else 1))
         for i in range(8): S.note("bass", at + i * .5, r - 12 if i % 2 == 0 else r, .4, 100 if i % 4 == 0 else 74)
         S.chord("trem", at, tri, 4, 55 if sec == 0 else 68)
         S.pat("orch", C_SD, "X.xxX.xxX.xxXxxx", .25, at, 78 if sec == 0 else 92); S.pat("orch", C_BD, "X.......x.......", .25, at, 118)
-        S.pat("taiko", 45, "X..x..x.X..x..x.", .25, at, 112); S.pat("kit", TAMB, "x.x.x.x.x.x.x.x.", .25, at, 62)
+        S.pat("taiko", 45, "X..x..x.X..x..x.", .25, at, 112); S.pat("kit", 69, "xoxoxoxoxoxoxoxo", .25, at, 70)      # cascabel
+        if b % 2 == 1: S.roll("kit", SHAKER, at + 3, 1, 35, 100, .0625)
+        for hit in (0, 1.5, 3): S.note("bell", at + hit, 86 if hit else 74, .3, 96 if sec else 70)                 # martillo sobre el yunque
         for hit in (0, 1.5, 3):                                         # acentos 3+3+2
             S.note("timp", at + hit, r if r >= 38 else r + 12, .5, 108 if hit == 0 else 88)
             if sec in (1, 3): S.chord("brass", at + hit, tri, .42, 104); S.note("tuba", at + hit, r - 12, .42, 106)
@@ -161,7 +175,7 @@ def serpent(lvl):
 # =====================================================================================================
 def beast(lvl):
     inst = {"bass": (43, 124, 88), "trem": (44, 98, 50), "cello": (48, 116, 78), "horn": (60, 127, 44), "tbn": (57, 127, 84), "tuba": (58, 122, 80),
-            "tpt": (56, 127, 72), "choir": (52, 120, 64), "bsn": (70, 108, 60), "pizz": (45, 127, 42), "glock": (9, 110, 70), "bell": (14, 100, 64),
+            "tpt": (56, 127, 72), "choir": (52, 120, 64), "bsn": (70, 108, 60), "pizz": (12, 127, 42), "glock": (13, 118, 70), "bell": (14, 100, 64),
             "taiko": (116, 74, 64), "timp": (47, 86, 80)}
     S = Score(60 / 84 * (1 if lvl < 3 else .91), 64, inst, pads=("trem",), kit=78, orch=66)
     Cm, Ab, Fm, G, Bb = (36, 3), (32, 4), (29, 3), (31, 4), (34, 4)
@@ -169,7 +183,7 @@ def beast(lvl):
     T1 = [(0, 60, 1.5), (1.5, 55, .5), (2, 60, 1), (3, 63, 1), (4, 63, 2), (6, 60, 1), (7, 56, 1), (8, 65, 1.5), (9.5, 63, .5), (10, 60, 1), (11, 56, 1), (12, 55, 2), (14, 59, 1), (15, 62, 1)]
     T2 = [(0, 63, 1.5), (1.5, 60, .5), (2, 63, 1), (3, 67, 1), (4, 68, 2), (6, 67, 1), (7, 63, 1), (8, 65, 1.5), (9.5, 67, .5), (10, 68, 1), (11, 65, 1), (12, 67, 2), (14, 65, 1), (15, 62, 1)]
     T3 = T1[:11] + [(12, 55, 3), (15, 55, 1)]
-    S.sing("tbn", T1, 114); S.sing("horn", T1, 108)
+    S.sing("tbn", T1, 114); S.sing("horn", T1, 108); S.sing("bsn", T1, 100, -12)
     S.sing("horn", T2, 114, 0, 16); S.sing("tpt", T2, 104, 12, 16); S.sing("choir", T2, 96, 12, 16); S.sing("tbn", T2, 104, -12, 16)
     S.sing("tpt", T3, 112, 12, 48); S.sing("horn", T3, 118, 0, 48); S.sing("tbn", T3, 114, -12, 48); S.sing("choir", T3, 104, 12, 48)
     for b, (r, third) in enumerate(prog):
@@ -189,6 +203,11 @@ def beast(lvl):
         S.pat("taiko", 41, "X.....x.X.......", .25, at, 127); S.pat("orch", C_BD, "X.....x.X.......", .25, at, 122)
         S.note("timp", at, r + 12 if r < 36 else r, 1, 112); S.note("timp", at + 2, r + 12 if r < 36 else r, 1, 96)
         S.note("bell", at + 3, 60 if sec != 3 else 72, 1, 88)                        # yunque en el tiempo 4
+        S.pat("kit", WOOD_L, "..x...x...x.....", .25, at, 92); S.pat("kit", 75, "....x.......x...", .25, at, 84)     # chasquidos de piedra
+        if b % 4 == 3:                                                  # al final de cada frase la bola rebota contra la pared
+            for i, (t, k) in enumerate(zip([2, 2.6, 3.05, 3.38, 3.62, 3.8, 3.92], [19, 12, 7, third, 0, -5, -12])):
+                S.note("glock", at + t, r + 48 + k, .3, 118 - i * 6); S.note("pizz", at + t, r + 36 + k, .3, 110 - i * 6)
+            S.roll("timp", r + 12 if r < 36 else r, at + 2, 2, 50, 118)                  # su rodar
         S.pat("kit", CONGA_L, "..........x...x.", .25, at, 84)
         S.chord("trem", at, tri, 4, 58 if sec == 0 else 72)
         if sec >= 1:
@@ -213,8 +232,9 @@ def beast(lvl):
 # =====================================================================================================
 def drummer(lvl):
     inst = {"bass": (43, 122, 88), "men": (53, 127, 64), "horn": (60, 127, 44), "tbn": (57, 127, 84), "tpt": (56, 118, 72), "tuba": (58, 118, 80),
-            "trem": (44, 90, 50), "taiko": (116, 96, 64), "timp": (47, 98, 80), "tom": (117, 100, 70)}
-    S = Score(60 / 104 * (1 if lvl < 3 else .9), 96, inst, pads=("trem",), kit=100, orch=86)
+            "trem": (44, 90, 50), "taiko": (116, 96, 64), "timp": (47, 98, 80), "tom": (117, 100, 64),
+            "handl": (117, 112, 6), "handr": (116, 106, 122), "glass": (92, 84, 64)}        # las dos manos, una a cada lado
+    S = Score(60 / 104 * (1 if lvl < 3 else .9), 96, inst, pads=("trem", "glass"), kit=100, orch=86, wet=.55, tail=3.6)
     T, H = 1 / 3, 1 / 6
     call = [(0, 62, 2 / 3), (2 / 3, 69, 4 / 3), (2, 67, 2 / 3), (8 / 3, 65, 1 / 3), (3, 67, 1)]
     resp = [(0, 69, 1), (1, 72, 2 / 3), (5 / 3, 69, 1 / 3), (2, 67, 2 / 3), (8 / 3, 65, 1 / 3), (3, 62, 1)]
@@ -230,17 +250,18 @@ def drummer(lvl):
     for b in range(24):
         at = b * 4; sec = "A" if b < 8 else "B" if b < 12 else "C" if b < 20 else "D"
         r = roots.get(b, 38)
+        if sec != "D": S.chord("glass", at, [74, 81], 4, 46 if sec != "B" else 62)       # brillo frío del sculk
         if sec != "D":
             S.pat("kit", SHAKER, "xooxooxooxoo", T, at, 50 if sec == "B" else 66); S.note("bass", at, r - 12, 4, 78 if sec != "C" else 96)
             S.chord("trem", at, [r + 12, r + 19], 4, 40 if sec != "C" else 58)
         if sec in "AC":
-            S.pat("taiko", 45, "X.....x..x..", T, at, 124); S.pat("orch", C_BD, "X.....X.....", T, at, 118)
+            S.pat("taiko", 45, "X.....x..x..", T, at, 124); S.pat("orch", C_BD, "Xx....Xx....", T, at, 118)     # latido doble
             S.pat("kit", AGOGO, "x.x.xx.x.x.x", T, at, 72); S.pat("kit", WOOD_L, "x...x...x...", T, at, 82)      # campana africana y 3 contra 4
             S.pat("kit", BONGO_H, "..xo.x..xo.x", T, at, 104); S.pat("kit", BONGO_L, "o....o.o...o", T, at, 98)
             if sec == "C" or b >= 4:
                 S.pat("kit", CONGA_H, "x.ox.oxxox.o", T, at, 100); S.pat("kit", CONGA_L, "...x.....x..", T, at, 94)
             if sec == "A" and b % 4 >= 2:                                 # los tambores contestan a la llamada
-                S.pat("tom", 45 if b % 2 == 0 else 41, "x.x..x..xx.x", T, at, 110); S.pat("kit", TIMB_H, "......xx.xXX", T, at, 96)
+                S.pat("handl", 50, "x.x..x......", T, at, 116); S.pat("handr", 45, "......x.xx.x", T, at, 116)     # una mano pregunta, la otra contesta
             if sec == "C":
                 S.pat("timp", r, "X.....x..x..", T, at, 110); S.pat("taiko", 50, "..x..x.....x", T, at, 104)
                 S.note("tuba", at, r - 12, 4, 96); S.pat("kit", TIMB_L, "...x.....x.x", T, at, 86)
@@ -248,6 +269,8 @@ def drummer(lvl):
     # B: solo de tambores que se contestan unos a otros
     S.pat("kit", BONGO_H, "XxxXxxXxXxXx", H, 32, 112); S.pat("kit", BONGO_L, ".x..x..x.x.x", H, 32, 100)
     S.pat("kit", CONGA_H, "x.xx.X", T, 34, 112); S.pat("kit", TIMB_H, "..x..X", T, 34, 104)
+    S.pat("handl", 52, "X.xX.x......X.xX.x......", H, 32, 118); S.pat("handr", 43, "......X.xX.x......X.xXxx", H, 32, 118)
+    S.pat("handl", 48, "Xx....Xx....", H, 40, 118); S.pat("handr", 41, "...Xx....XxX", H, 40, 118); S.pat("handl", 52, "XxX...XxX...", H, 42, 118); S.pat("handr", 45, "...XxX...XxX", H, 42, 118)
     S.pat("kit", CONGA_H, "XxxXxxXxXxXx", H, 36, 112); S.pat("kit", CONGA_L, "x..x..x.x.x.", H, 36, 104)
     S.pat("taiko", 45, "X..X.X", T, 38, 124); S.pat("tom", 43, ".x..x.", T, 38, 108)
     S.pat("kit", BONGO_H, "XxxXxx", H, 40, 112); S.pat("kit", CONGA_H, "XxxXxx", H, 41, 112); S.pat("kit", TIMB_H, "XxxXxx", H, 42, 108); S.pat("taiko", 48, "X.xX.x", H, 43, 122)
@@ -269,6 +292,7 @@ def drummer(lvl):
         for b in [x for x in range(24) if x < 8 or 12 <= x < 20]:
             S.pat("taiko", 43, "X.xxX.xxX.xxX.xxX.xxXxXx", H, b * 4, 118); S.pat("kit", BONGO_L, "o.xo.xo.xo.xo.xo.xo.xoxx", H, b * 4, 98)
         for b in (3, 7, 15, 19): S.pat("tom", 45, "x.x.xxx.x.xxXxXxXxXXXXXX", H, b * 4, 116, cresc=(.6, 1.1))
+    S.echo(("horn", "handl", "handr"), 1.0, (.5, .26, .12))             # todo vuelve, más flojo, desde el fondo del santuario
     S.render(f"echo_drummer_{lvl}")
 
 PIECES = {"serpent": serpent, "beast": beast, "drummer": drummer}

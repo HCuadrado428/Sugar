@@ -236,9 +236,9 @@ Mientras un templo está en marcha, todos juegan con el mismo equipo. Al empezar
 
 Cada jefe tiene su tema para orquesta, compuesto para el mod. Cada pieza dura entre 45 y 55 segundos y tiene secciones (tema, repetición ampliada, parte contrastante y final a toda orquesta), y hay tres versiones: la pieza tal cual en la fase 1, con la percusión doblada en la fase 2 y, además, más rápida en la fase 3.
 
-- **Sierpe de Magma:** rápida y agresiva, en re frigio dominante, con acentos 3+3+2 y una parte central de oboe.
-- **Gran Bestia de Ceniza:** lenta y aplastante, en do menor, con pisotones de taiko y una parte central de pizzicatos que rebotan como una bola.
-- **El Tamborilero:** tribal y casi todo percusión, en 12/8, con una llamada de trompas, un solo de tambores y un coro grave.
+- **Sierpe de Magma:** rápida y agresiva. La melodía la lleva un shehnai (el instrumento de los encantadores de serpientes) que se desliza de nota en nota, con cascabel y golpes de yunque de la forja.
+- **Gran Bestia de Ceniza:** lenta y aplastante, con timbres de piedra y madera. La marimba y el xilófono hacen rebotes cada vez más rápidos, como una bola, y los timbales redoblan como su rodar.
+- **El Tamborilero:** tribal y casi todo percusión. Dos tambores, uno a cada lado, se contestan como sus dos manos; todo vuelve en eco desde el fondo de la sala, sobre un latido doble.
 
 Suena solo a quien está en la pelea, con el volumen de «Discos/Bloques musicales», y para al caer el jefe. Cada jugador puede quitarlo con `temaDeLosJefes = false` en `config/sugar-client.toml`.
 
