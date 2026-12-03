@@ -96,7 +96,7 @@ class Score:
         x = x[n:2 * n]
         if solo: np.save(f"/tmp/solo_{name}.npy", x); return
         if os.environ.get("RAW"): np.save(f"/tmp/raw_{name}.npy", x)
-        x = np.tanh(x * 1.5 / max(1e-9, np.percentile(np.abs(x), 99.6))) * .92   # limitador: más lleno y más fuerte
+        x = np.tanh(x * 1.5 / max(1e-9, np.percentile(np.abs(x), 99.6))) * .84   # limitador: más lleno y más fuerte
         wav = f"/tmp/{name}.wav"
         with wave.open(wav, "wb") as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
