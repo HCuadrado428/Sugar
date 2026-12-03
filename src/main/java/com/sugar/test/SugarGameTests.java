@@ -199,6 +199,36 @@ public class SugarGameTests {
         });
     }
 
+    /** Kit del evento: guarda el inventario, da el kit y al devolverlo conserva lo ganado y quita el kit. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void eventKitSwapsInventory(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var p = net.minecraftforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "kit_test"));
+        var inv = p.getInventory();
+        inv.clearContent();
+        inv.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 7));
+        inv.armor.set(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+        TempleData data = new TempleData(TempleType.CENIZA, level.dimension(), new net.minecraft.world.level.levelgen.structure.BoundingBox(0, 0, 0, 1, 1, 1), BlockPos.ZERO);
+        com.sugar.temple.KitService.start(p, data);
+        helper.assertTrue(com.sugar.temple.KitService.hasKit(p), "No se guarda el inventario");
+        helper.assertTrue(inv.countItem(net.minecraft.world.item.Items.DIAMOND) == 0, "El inventario propio no se vacía");
+        helper.assertTrue(inv.countItem(net.minecraft.world.item.Items.NETHERITE_SWORD) == 1, "Falta la espada del kit");
+        var chest = inv.armor.get(2);
+        helper.assertTrue(chest.is(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE) && chest.getTag().getBoolean("Unbreakable")
+                && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.ALL_DAMAGE_PROTECTION, chest) == 3,
+                "La pechera del kit no es de netherita irrompible con Protección III");
+        helper.assertTrue(inv.countItem(net.minecraft.world.item.Items.ARROW) == 64, "Faltan los extras del kit");
+        inv.add(new net.minecraft.world.item.ItemStack(com.sugar.registry.ModItems.HEART_CONTAINER.get()));
+        com.sugar.temple.KitService.restore(p);
+        helper.assertTrue(!com.sugar.temple.KitService.hasKit(p), "El kit no se da por devuelto");
+        helper.assertTrue(inv.countItem(net.minecraft.world.item.Items.DIAMOND) == 7 && inv.armor.get(3).is(net.minecraft.world.item.Items.LEATHER_HELMET), "No se recupera el inventario");
+        helper.assertTrue(inv.countItem(com.sugar.registry.ModItems.HEART_CONTAINER.get()) == 1, "Se pierde lo ganado en el evento");
+        boolean left = false;
+        for (int i = 0; i < inv.getContainerSize(); i++) left |= com.sugar.temple.KitService.isKitItem(inv.getItem(i));
+        helper.assertTrue(!left, "Quedan piezas del kit");
+        helper.succeed();
+    }
+
     /** Usar un Contenedor de Corazón sube la vida máxima y queda guardado en el jugador. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void heartContainerAddsHealth(GameTestHelper helper) {

@@ -53,6 +53,7 @@ public final class TempleEvents {
         if (event.phase != TickEvent.Phase.END) return;
         MinecraftServer server = event.getServer();
         int tick = server.getTickCount();
+        if (tick % 40 == 0) KitService.sync(server);
         for (TempleData data : TempleSavedData.get(server).all()) {
             ServerLevel level = TempleService.levelOf(server, data);
             if (level == null) continue;

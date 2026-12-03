@@ -222,3 +222,12 @@ Cada jugador puede desactivarlo en `config/sugar-client.toml` (`apagarShadersEnE
 ## Antes del evento
 
 `/eventtemple check <templo>` repasa el templo y avisa si falta o sobra algo (llaves, cofres, cerraduras, puzles, tótems, rebotadores…). Si sale algún ✘, prueba `/eventtemple scan <templo>` o `/event reset <templo>`.
+
+## Kit del evento
+
+Mientras un templo está en marcha, todos juegan con el mismo equipo. Al empezar (o al entrar tarde) el mod guarda el inventario de cada jugador y le da el kit: armadura de netherita con Protección III y espada de netherita, irrompibles, más arco, 64 flechas, 32 filetes y 16 antorchas. Los que están en creativo no lo reciben.
+
+- El inventario vuelve al caer el jefe, con `/event stop` o `/event reset`, al salir del templo, al desconectarse o al parar el servidor.
+- Lo ganado dentro (martillo, bombas, Lente, recompensas) se conserva.
+- Las piezas del kit no se pueden tirar, no caen al morir y desaparecen del inventario fuera del evento.
+- Los extras se cambian con un datapack en `data/sugar/loot_tables/kits/evento.json`. Se desactiva con `kitDelEvento = false` en `config/sugar-common.toml`.

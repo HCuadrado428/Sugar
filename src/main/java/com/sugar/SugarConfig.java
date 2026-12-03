@@ -15,6 +15,7 @@ public final class SugarConfig {
     public static final ForgeConfigSpec.IntValue MVP_COUNT;
     public static final ForgeConfigSpec.BooleanValue RESPAWN_AT_CHECKPOINT;
     public static final ForgeConfigSpec.BooleanValue INVERT_BREATH_SWEEP;
+    public static final ForgeConfigSpec.BooleanValue EVENT_KIT;
     public static final ForgeConfigSpec.DoubleValue SCREEN_SHAKE;
 
     static {
@@ -51,6 +52,13 @@ public final class SugarConfig {
         RESPAWN_AT_CHECKPOINT = b
                 .comment("Reaparecer en el último checkpoint mientras el evento está activo")
                 .define("reaparecerEnCheckpoint", true);
+        b.pop();
+
+        b.comment("Kit del evento").push("kit");
+        EVENT_KIT = b
+                .comment("Si es true, durante un evento de templo cada jugador juega con el kit del evento (armadura y espada de netherita",
+                        "irrompibles) y su inventario se guarda y se le devuelve al terminar. Los extras del kit están en la tabla de botín sugar:kits/evento")
+                .define("kitDelEvento", true);
         b.pop();
 
         b.comment("Ajustes de los bosses").push("bosses");
