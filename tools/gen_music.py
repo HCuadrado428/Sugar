@@ -103,11 +103,12 @@ class Score:
             ir = lfilter(b, a, rng.standard_normal(m)) * np.exp(-np.arange(m) / SR * 6 / self.tail); ir[:int(.03 * SR)] = 0
             wet[:, c] = fftconvolve(out[:, c], ir / np.sqrt((ir ** 2).sum()))[:total]
         x = out + self.wet * wet
-        for c in (0, 1): x[:, c] += .45 * lfilter(bl, al, x[:, c])      # peso en los graves
+        bh, ah = butter(2, 38 / (SR / 2), "high")
+        for c in (0, 1): x[:, c] = lfilter(bh, ah, x[:, c] + .12 * lfilter(bl, al, x[:, c]))   # algo de peso, sin subgraves que fuercen el altavoz
         x = x[n:2 * n]
         if solo: np.save(f"/tmp/solo_{name}.npy", x); return
         if os.environ.get("RAW"): np.save(f"/tmp/raw_{name}.npy", x)
-        x = np.tanh(x * 1.5 / max(1e-9, np.percentile(np.abs(x), 99.6))) * .84   # limitador: más lleno y más fuerte
+        x = np.tanh(x * .95 / max(1e-9, np.percentile(np.abs(x), 99.9))) * .72   # limitador: más lleno y más fuerte
         wav = f"/tmp/{name}.wav"
         with wave.open(wav, "wb") as w:
             w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
@@ -232,65 +233,67 @@ def beast(lvl):
 # =====================================================================================================
 def drummer(lvl):
     inst = {"bass": (43, 122, 88), "men": (53, 127, 64), "horn": (60, 127, 44), "tbn": (57, 127, 84), "tpt": (56, 118, 72), "tuba": (58, 118, 80),
-            "trem": (44, 90, 50), "taiko": (116, 96, 64), "timp": (47, 98, 80), "tom": (117, 100, 64),
-            "handl": (117, 112, 6), "handr": (116, 106, 122), "glass": (92, 84, 64)}        # las dos manos, una a cada lado
-    S = Score(60 / 104 * (1 if lvl < 3 else .9), 96, inst, pads=("trem", "glass"), kit=100, orch=86, wet=.55, tail=3.6)
+            "trem": (44, 90, 50), "taiko": (116, 84, 64), "timp": (47, 90, 80), "tom": (117, 92, 64), "bell": (14, 96, 64),
+            "handl": (117, 100, 6), "handr": (116, 94, 122), "glass": (92, 84, 64)}        # las dos manos, una a cada lado
+    S = Score(60 / 86 * (1 if lvl < 3 else .9), 96, inst, pads=("trem", "glass"), kit=84, orch=70, wet=.6, tail=4.2)
     T, H = 1 / 3, 1 / 6
-    call = [(0, 62, 2 / 3), (2 / 3, 69, 4 / 3), (2, 67, 2 / 3), (8 / 3, 65, 1 / 3), (3, 67, 1)]
-    resp = [(0, 69, 1), (1, 72, 2 / 3), (5 / 3, 69, 1 / 3), (2, 67, 2 / 3), (8 / 3, 65, 1 / 3), (3, 62, 1)]
-    call2 = [(0, 62, 2 / 3), (2 / 3, 69, 4 / 3), (2, 72, 2 / 3), (8 / 3, 69, 1 / 3), (3, 74, 1)]
-    resp2 = [(0, 72, 1), (1, 69, 2 / 3), (5 / 3, 67, 1 / 3), (2, 65, 2 / 3), (8 / 3, 67, 1 / 3), (3, 62, 1)]
+    # Re frigio con tritono (Re Mib Fa Sol Lab): la llamada baja y vuelve siempre al Re, como un lamento
+    call = [(0, 50, 2 / 3), (2 / 3, 51, 4 / 3), (2, 50, 2 / 3), (8 / 3, 48, 1 / 3), (3, 50, 1)]
+    resp = [(0, 56, 1), (1, 55, 2 / 3), (5 / 3, 53, 1 / 3), (2, 51, 2 / 3), (8 / 3, 50, 1 / 3), (3, 50, 1)]
+    call2 = [(0, 50, 2 / 3), (2 / 3, 51, 4 / 3), (2, 53, 2 / 3), (8 / 3, 51, 1 / 3), (3, 56, 1)]
+    resp2 = [(0, 57, 1), (1, 56, 2 / 3), (5 / 3, 53, 1 / 3), (2, 51, 2 / 3), (8 / 3, 48, 1 / 3), (3, 50, 1)]
     S.sing("horn", call, 112, 0, 0); S.sing("horn", resp, 108, 0, 4)
     S.sing("horn", call2, 114, 0, 16); S.sing("horn", resp2, 110, 0, 20); S.sing("tbn", call2, 104, -12, 16); S.sing("tbn", resp2, 100, -12, 20)
     slow = lambda notes: [(a * 2, k, d * 2) for a, k, d in notes]          # la llamada, al doble de lenta, para el coro
-    S.sing("men", slow(call), 118, -12, 48); S.sing("tbn", slow(call), 106, -12, 48); S.sing("men", slow(resp), 118, -12, 56); S.sing("tbn", slow(resp), 106, -12, 56)
-    for ch, sh, v in (("men", -12, 122), ("tbn", -12, 110), ("horn", 0, 114), ("tpt", 12, 98)):
+    S.sing("men", slow(call), 118, 0, 48); S.sing("tbn", slow(call), 106, -12, 48); S.sing("men", slow(resp), 118, 0, 56); S.sing("tbn", slow(resp), 106, -12, 56)
+    for ch, sh, v in (("men", 0, 122), ("tbn", -12, 110), ("horn", 0, 108)):
         S.sing(ch, slow(call2), v, sh, 64); S.sing(ch, slow(resp2), v, sh, 72)
-    roots = {12: 38, 13: 38, 14: 36, 15: 36, 16: 34, 17: 34, 18: 36, 19: 36}
+    roots = {12: 38, 13: 38, 14: 39, 15: 39, 16: 38, 17: 38, 18: 44, 19: 45}        # Re · Mib · Re · Lab-La
     for b in range(24):
         at = b * 4; sec = "A" if b < 8 else "B" if b < 12 else "C" if b < 20 else "D"
         r = roots.get(b, 38)
-        if sec != "D": S.chord("glass", at, [74, 81], 4, 46 if sec != "B" else 62)       # brillo frío del sculk
+        if sec != "D": S.chord("glass", at, [74, 75], 4, 44 if sec != "B" else 58)       # disonancia fría y aguda del sculk
         if sec != "D":
-            S.pat("kit", SHAKER, "xooxooxooxoo", T, at, 50 if sec == "B" else 66); S.note("bass", at, r - 12, 4, 78 if sec != "C" else 96)
-            S.chord("trem", at, [r + 12, r + 19], 4, 40 if sec != "C" else 58)
+            S.pat("kit", SHAKER, "x.....o.....", T, at, 44); S.note("bass", at, r - 12, 4, 78 if sec != "C" else 96)
+            S.chord("trem", at, [r + 12, r + 13, r + 18], 4, 44 if sec != "C" else 60)        # segunda menor y tritono: inquietud
         if sec in "AC":
             S.pat("taiko", 45, "X.....x..x..", T, at, 124); S.pat("orch", C_BD, "Xx....Xx....", T, at, 118)     # latido doble
-            S.pat("kit", AGOGO, "x.x.xx.x.x.x", T, at, 72); S.pat("kit", WOOD_L, "x...x...x...", T, at, 82)      # campana africana y 3 contra 4
-            S.pat("kit", BONGO_H, "..xo.x..xo.x", T, at, 104); S.pat("kit", BONGO_L, "o....o.o...o", T, at, 98)
+            S.pat("kit", WOOD_L, "x...x...x...", T, at, 70)                                      # huesos: 3 contra 4
+            S.pat("kit", CONGA_L, "..xo.x..xo.x", T, at, 92); S.pat("tom", 38, "o....o.o...o", T, at, 96)
             if sec == "C" or b >= 4:
-                S.pat("kit", CONGA_H, "x.ox.oxxox.o", T, at, 100); S.pat("kit", CONGA_L, "...x.....x..", T, at, 94)
+                S.pat("kit", CONGA_M, "x.ox.o.xo..o", T, at, 84); S.pat("tom", 43, "...x.....x..", T, at, 92)
             if sec == "A" and b % 4 >= 2:                                 # los tambores contestan a la llamada
                 S.pat("handl", 50, "x.x..x......", T, at, 116); S.pat("handr", 45, "......x.xx.x", T, at, 116)     # una mano pregunta, la otra contesta
             if sec == "C":
                 S.pat("timp", r, "X.....x..x..", T, at, 110); S.pat("taiko", 50, "..x..x.....x", T, at, 104)
-                S.note("tuba", at, r - 12, 4, 96); S.pat("kit", TIMB_L, "...x.....x.x", T, at, 86)
+                S.note("tuba", at, r - 12, 4, 96)
             else: S.note("timp", at, 38, 1, 100)
     # B: solo de tambores que se contestan unos a otros
-    S.pat("kit", BONGO_H, "XxxXxxXxXxXx", H, 32, 112); S.pat("kit", BONGO_L, ".x..x..x.x.x", H, 32, 100)
-    S.pat("kit", CONGA_H, "x.xx.X", T, 34, 112); S.pat("kit", TIMB_H, "..x..X", T, 34, 104)
+    S.pat("kit", CONGA_L, "XxxXxxXxXxXx", H, 32, 104); S.pat("tom", 40, ".x..x..x.x.x", H, 32, 96)
+    S.pat("kit", CONGA_M, "x.xx.X", T, 34, 100)
     S.pat("handl", 52, "X.xX.x......X.xX.x......", H, 32, 118); S.pat("handr", 43, "......X.xX.x......X.xXxx", H, 32, 118)
     S.pat("handl", 48, "Xx....Xx....", H, 40, 118); S.pat("handr", 41, "...Xx....XxX", H, 40, 118); S.pat("handl", 52, "XxX...XxX...", H, 42, 118); S.pat("handr", 45, "...XxX...XxX", H, 42, 118)
-    S.pat("kit", CONGA_H, "XxxXxxXxXxXx", H, 36, 112); S.pat("kit", CONGA_L, "x..x..x.x.x.", H, 36, 104)
+    S.pat("tom", 45, "XxxXxxXxXxXx", H, 36, 100); S.pat("kit", CONGA_L, "x..x..x.x.x.", H, 36, 100)
     S.pat("taiko", 45, "X..X.X", T, 38, 124); S.pat("tom", 43, ".x..x.", T, 38, 108)
-    S.pat("kit", BONGO_H, "XxxXxx", H, 40, 112); S.pat("kit", CONGA_H, "XxxXxx", H, 41, 112); S.pat("kit", TIMB_H, "XxxXxx", H, 42, 108); S.pat("taiko", 48, "X.xX.x", H, 43, 122)
-    for ch, key in (("kit", BONGO_H), ("kit", CONGA_H), ("tom", 45), ("taiko", 47)): S.pat(ch, key, "x" * 24, H, 44, 118, cresc=(.3, 1.1))
-    S.note("orch", 48, C_CYM, 4, 122); S.note("orch", 0, C_CYM, 4, 110); S.note("orch", 64, C_CYM, 4, 116)
+    S.pat("tom", 47, "XxxXxx", H, 40, 104); S.pat("kit", CONGA_L, "XxxXxx", H, 41, 104); S.pat("tom", 40, "XxxXxx", H, 42, 104); S.pat("taiko", 43, "X.xX.x", H, 43, 122)
+    for ch, key in (("kit", CONGA_L), ("tom", 38), ("tom", 45), ("taiko", 43)): S.pat(ch, key, "x" * 24, H, 44, 118, cresc=(.3, 1.1))
+    S.note("orch", 48, C_CYM, 4, 100)
+    for at in (0, 16, 32, 48, 64, 80): S.note("bell", at, 50, 4, 104); S.note("bell", at, 38, 4, 96)      # campana de difuntos
     # D: todos los tambores al unísono, cada compás más fuerte
     for i, b in enumerate(range(20, 24)):
         at, v = b * 4, .55 + i * .16
         patt = "X..X..X..X.." if i < 3 else "X..X..X.XXXX"
-        for ch, key, vel in (("taiko", 43, 127), ("orch", C_BD, 122), ("timp", 38, 118), ("tom", 41, 112), ("kit", CONGA_L, 104), ("kit", BONGO_L, 100)):
+        for ch, key, vel in (("taiko", 43, 127), ("orch", C_BD, 122), ("timp", 38, 118), ("tom", 41, 112), ("kit", CONGA_L, 104), ("tom", 36, 100)):
             S.pat(ch, key, patt, T, at, vel * v)
-        S.note("tuba", at, 26, 4, 70 + i * 14); S.note("bass", at, 26, 4, 70 + i * 14); S.chord("men", at, [38, 45], 4, 70 + i * 14)
-        S.pat("kit", SHAKER, "xxxxxxxxxxxx", T, at, 50 + i * 10)
+        S.note("tuba", at, 26, 4, 70 + i * 14); S.note("bass", at, 26, 4, 70 + i * 14); S.chord("men", at, [38, 39, 44], 4, 70 + i * 14)
+        S.roll("timp", 38, at, 4, 30 + i * 12, 50 + i * 16, T / 2)
     if lvl >= 2:
         for b in [x for x in range(24) if x < 8 or 12 <= x < 20]:
-            S.pat("kit", BONGO_H, "x.xoxox.xoxox.xoxox.xoxo", H, b * 4, 96); S.pat("kit", CONGA_H, "..x...x.x...x.x...x.x.x.", H, b * 4, 92)
+            S.pat("tom", 45, "x.xoxox.xoxox.xoxox.xoxo", H, b * 4, 88); S.pat("kit", CONGA_L, "..x...x.x...x.x...x.x.x.", H, b * 4, 88)
             S.pat("taiko", 50, "x..x.x..x.xx", T, b * 4, 106)
     if lvl >= 3:
         for b in [x for x in range(24) if x < 8 or 12 <= x < 20]:
-            S.pat("taiko", 43, "X.xxX.xxX.xxX.xxX.xxXxXx", H, b * 4, 118); S.pat("kit", BONGO_L, "o.xo.xo.xo.xo.xo.xo.xoxx", H, b * 4, 98)
+            S.pat("taiko", 43, "X.xxX.xxX.xxX.xxX.xxXxXx", H, b * 4, 118); S.pat("tom", 40, "o.xo.xo.xo.xo.xo.xo.xoxx", H, b * 4, 92)
         for b in (3, 7, 15, 19): S.pat("tom", 45, "x.x.xxx.x.xxXxXxXxXXXXXX", H, b * 4, 116, cresc=(.6, 1.1))
     S.echo(("horn", "handl", "handr"), 1.0, (.5, .26, .12))             # todo vuelve, más flojo, desde el fondo del santuario
     S.render(f"echo_drummer_{lvl}")

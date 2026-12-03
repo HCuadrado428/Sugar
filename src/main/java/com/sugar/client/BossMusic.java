@@ -35,7 +35,7 @@ public final class BossMusic {
         currentKey = key;
         if (key.isEmpty()) return;
         mc.getMusicManager().stopPlaying();
-        current = new SimpleSoundInstance(new ResourceLocation(SugarMod.MODID, "music." + key), SoundSource.RECORDS, 0.8F, 1.0F,
+        current = new SimpleSoundInstance(new ResourceLocation(SugarMod.MODID, "music." + key), SoundSource.RECORDS, 0.6F, 1.0F,
                 RandomSource.create(), true, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         mc.getSoundManager().play(current);
     }

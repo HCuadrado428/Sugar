@@ -238,7 +238,7 @@ Cada jefe tiene su tema para orquesta, compuesto para el mod. Cada pieza dura en
 
 - **Sierpe de Magma:** rápida y agresiva. La melodía la lleva un shehnai (el instrumento de los encantadores de serpientes) que se desliza de nota en nota, con cascabel y golpes de yunque de la forja.
 - **Gran Bestia de Ceniza:** lenta y aplastante, con timbres de piedra y madera. La marimba y el xilófono hacen rebotes cada vez más rápidos, como una bola, y los timbales redoblan como su rodar.
-- **El Tamborilero:** tribal y casi todo percusión. Dos tambores, uno a cada lado, se contestan como sus dos manos; todo vuelve en eco desde el fondo de la sala, sobre un latido doble.
+- **El Tamborilero:** oscuro y tétrico, casi todo percusión grave. Dos tambores, uno a cada lado, se contestan como sus dos manos; todo vuelve en eco desde el fondo de la sala, sobre un latido doble, una campana de difuntos y un coro grave en re frigio.
 
 Suena solo a quien está en la pelea, con el volumen de «Discos/Bloques musicales», y para al caer el jefe. Cada jugador puede quitarlo con `temaDeLosJefes = false` en `config/sugar-client.toml`.
 
