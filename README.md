@@ -232,16 +232,4 @@ Mientras un templo está en marcha, todos juegan con el mismo equipo. Al empezar
 - Las piezas del kit no se pueden tirar, no caen al morir y desaparecen del inventario fuera del evento.
 - Los extras se cambian con un datapack en `data/sugar/loot_tables/kits/evento.json`. Se desactiva con `kitDelEvento = false` en `config/sugar-common.toml`.
 
-## Música de los jefes
-
-Cada jefe tiene su tema para orquesta, compuesto para el mod. Cada pieza dura entre 45 y 55 segundos y tiene secciones (tema, repetición ampliada, parte contrastante y final a toda orquesta), y hay tres versiones: la pieza tal cual en la fase 1, con la percusión doblada en la fase 2 y, además, más rápida en la fase 3.
-
-- **Sierpe de Magma:** rápida y agresiva. La melodía la lleva un shehnai (el instrumento de los encantadores de serpientes) que se desliza de nota en nota, con cascabel y golpes de yunque de la forja.
-- **Gran Bestia de Ceniza:** lenta y aplastante, con timbres de piedra y madera. La marimba y el xilófono hacen rebotes cada vez más rápidos, como una bola, y los timbales redoblan como su rodar.
-- **El Tamborilero:** oscuro y tétrico, casi todo percusión grave. Dos tambores, uno a cada lado, se contestan como sus dos manos; todo vuelve en eco desde el fondo de la sala, sobre un latido doble, una campana de difuntos y un coro grave en re frigio.
-
-Suena solo a quien está en la pelea, con el volumen de «Discos/Bloques musicales», y para al caer el jefe. Cada jugador puede quitarlo con `temaDeLosJefes = false` en `config/sugar-client.toml`.
-
-Los bucles se generan con `tools/gen_music.py`, que toca la partitura con el banco de instrumentos GeneralUser GS de S. Christian Collins (libre para música propia).
-
 **Tótems que se reconstruyen.** Un tótem roto queda en escombros 8 s y luego se levanta solo, un tramo cada 3 s (unos 20 s en total). Mientras se reconstruye, el jefe no puede cargarlo.
