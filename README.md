@@ -218,3 +218,7 @@ Los templos se ven mejor sin shaders. Si un jugador tiene Oculus con shaders pue
 - Al caer el jefe, con `/event stop` o `/event reset`, o si sale del servidor, se le vuelven a encender. Solo si se los apagó el mod.
 
 Cada jugador puede desactivarlo en `config/sugar-client.toml` (`apagarShadersEnEventos = false`). Sin Oculus no pasa nada.
+
+## Antes del evento
+
+`/eventtemple check <templo>` repasa el templo y avisa si falta o sobra algo (llaves, cofres, cerraduras, puzles, tótems, rebotadores…). Si sale algún ✘, prueba `/eventtemple scan <templo>` o `/event reset <templo>`.

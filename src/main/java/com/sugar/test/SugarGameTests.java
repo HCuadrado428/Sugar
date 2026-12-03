@@ -91,6 +91,8 @@ public class SugarGameTests {
         helper.assertTrue(plates == 8, "Placas: " + plates);
         helper.assertTrue(relics == 3, "Reliquias: " + relics);
         helper.assertTrue(altars == 1, "Altares de oleadas: " + altars);
+        for (var line : com.sugar.temple.TempleCheck.run(level, data))
+            helper.assertTrue(line.have() >= line.min() && line.have() <= line.max(), "/eventtemple check: " + line.what() + " = " + line.have());
         helper.assertTrue(treasure == 3, "Cofres del tesoro: " + treasure);
         helper.assertTrue(cracks > 400, "Muros agrietados: " + cracks);
         helper.assertTrue(lake.size() > 800, "Lago de magma: " + lake.size());
@@ -516,6 +518,8 @@ public class SugarGameTests {
         helper.assertTrue(plates >= 8, "Placas: " + plates);
         helper.assertTrue(relics == 3, "Reliquias: " + relics);
         helper.assertTrue(altars == 1, "Altares de oleadas: " + altars);
+        for (var line : com.sugar.temple.TempleCheck.run(level, data))
+            helper.assertTrue(line.have() >= line.min() && line.have() <= line.max(), "/eventtemple check: " + line.what() + " = " + line.have());
         helper.assertTrue(treasure == 3, "Cofres del tesoro: " + treasure);
     }
 
