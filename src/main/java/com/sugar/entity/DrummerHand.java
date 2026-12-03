@@ -360,6 +360,14 @@ public class DrummerHand extends Mob implements GeoEntity {
             glide(new Vec3(start.x, floor + 0.05, start.z), 0.7, 0.25);
             faceTangent(sweepFrom);
             if (timer % 3 == 0) shadow(level, new Vec3(start.x, floor, start.z), 1.6, false);
+            if (timer % 4 == 0) {
+                // Aviso: el arco que va a barrer, marcado a ras de suelo
+                for (int i = 0; i <= 24; i++) {
+                    double a = sweepFrom + (sweepTo - sweepFrom) * i / 24.0;
+                    level.sendParticles(timer > 16 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SCULK_SOUL,
+                            sweepCenter.x + Math.cos(a) * r, floor + 0.15, sweepCenter.z + Math.sin(a) * r, 1, 0.1, 0, 0.1, 0);
+                }
+            }
             if (timer == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.HOSTILE, 1.5F, 0.6F);
             if (timer >= 26) setState(SWEEP);
             return;

@@ -68,6 +68,18 @@ public class FallingRock extends Entity {
         move(MoverType.SELF, getDeltaMovement());
         if (level().isClientSide) return;
 
+        // Aviso: un aro de humo en el suelo marca dónde va a caer
+        if (tickCount % 3 == 0 && level() instanceof ServerLevel mark) {
+            net.minecraft.core.BlockPos.MutableBlockPos g = blockPosition().mutable();
+            for (int i = 0; i < 24 && level().getBlockState(g).getCollisionShape(level(), g).isEmpty(); i++) g.move(0, -1, 0);
+            double gy = g.getY() + 1.1;
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI * 2 * i / 8 + tickCount * 0.1;
+                mark.sendParticles(ParticleTypes.SMOKE, getX() + Math.cos(a) * 1.5, gy, getZ() + Math.sin(a) * 1.5, 1, 0, 0, 0, 0);
+            }
+            mark.sendParticles(ParticleTypes.CRIT, getX(), gy, getZ(), 1, 0.2, 0, 0.2, 0);
+        }
+
         boolean hitPlayer = !level().getEntitiesOfClass(Player.class, getBoundingBox(), p -> !p.isSpectator()).isEmpty();
         if (hitPlayer || onGround() || ++life > 200) impact();
     }

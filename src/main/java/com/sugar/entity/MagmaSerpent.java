@@ -244,6 +244,7 @@ public class MagmaSerpent extends SugarBoss implements GeoEntity {
                 if (timer < BREATH_START) faceNearestPlayer();
                 if (timer == BREATH_START) startBreath(level);
                 if (timer > BREATH_START && timer < FIRE_START) {      // mientras coge aire, se encara al grupo
+                    if (timer % 2 == 0) breathWarning(level);
                     float yaw = Mth.approachDegrees(getYRot(), breathYaw, 9.0F);
                     setYRot(yaw); yBodyRot = yaw; yHeadRot = yaw;
                 }
@@ -553,8 +554,15 @@ public class MagmaSerpent extends SugarBoss implements GeoEntity {
         // Se yergue rugiendo y estrella la cabeza: onda de lava que hay que saltar (animación "slam")
         if (timer == 1) {
             level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 4.0F, 0.9F);
+            templeData().ifPresent(d -> TempleService.actionbar(level, d,
+                    Component.literal("¡Va a golpear el suelo! Saltad la onda").withStyle(ChatFormatting.GOLD)));
         }
         if (timer < 8) faceNearestPlayer();
+        if (timer < SLAM_HIT && timer % 2 == 0) {
+            // Aviso: un aro que se cierra sobre el punto donde va a caer la cabeza
+            Vec3 at = position().add(forward(getYRot()).scale(3.0));
+            Fx.ring(level, ParticleTypes.FLAME, new Vec3(at.x, ventTop().y + 0.2, at.z), 1.0 + (SLAM_HIT - timer) * 0.35, 20, 0.02);
+        }
         if (timer == SLAM_HIT) {
             Vec3 at = position().add(forward(getYRot()).scale(3.0));
             Vec3 ground = new Vec3(at.x, ventTop().y, at.z);
@@ -583,6 +591,21 @@ public class MagmaSerpent extends SugarBoss implements GeoEntity {
 
     private Vec3 mouth(float yawDeg) {
         return position().add(0, MOUTH_UP, 0).add(forward(yawDeg).scale(MOUTH_FORWARD));
+    }
+
+    /** Aviso del aliento: marca en el suelo el abanico que va a barrer el fuego (bordes y arco del fondo). */
+    private void breathWarning(ServerLevel level) {
+        double y = ventTop().y + 0.2;
+        float half = SWEEP_DEG + (float) Math.toDegrees(BREATH_ANGLE) / 2 + Math.abs(breathSweep) / 2;
+        for (float off : new float[]{-half, half}) {
+            Vec3 f = forward(breathYaw + off);
+            for (double d = 3; d <= BREATH_RANGE; d += 1.0)
+                level.sendParticles(ParticleTypes.FLAME, getX() + f.x * d, y, getZ() + f.z * d, 1, 0.05, 0, 0.05, 0);
+        }
+        for (float off = -half; off <= half; off += 6) {
+            Vec3 f = forward(breathYaw + off);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, getX() + f.x * BREATH_RANGE, y, getZ() + f.z * BREATH_RANGE, 1, 0.05, 0, 0.05, 0);
+        }
     }
 
     private void startBreath(ServerLevel level) {
