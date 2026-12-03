@@ -234,6 +234,6 @@ Mientras un templo está en marcha, todos juegan con el mismo equipo. Al empezar
 
 ## Música de los jefes
 
-Cada jefe tiene su tema para orquesta, compuesto para el mod, con un bucle por fase: al pasar de fase entran más instrumentos. El del Tamborilero lleva por delante taikos, timbales, bongos y congas. Suena solo a quien está en la pelea, con el volumen de «Discos/Bloques musicales», y para al caer el jefe. Cada jugador puede quitarlo con `temaDeLosJefes = false` en `config/sugar-client.toml`.
+Cada jefe tiene su tema para orquesta, compuesto para el mod, en tres versiones: el tema completo suena desde la fase 1; en la fase 2 la percusión se dobla y en la 3, además, todo va algo más rápido. El del Tamborilero lleva por delante taikos, timbales, bongos y congas. Suena solo a quien está en la pelea, con el volumen de «Discos/Bloques musicales», y para al caer el jefe. Cada jugador puede quitarlo con `temaDeLosJefes = false` en `config/sugar-client.toml`.
 
 Los bucles se generan con `tools/gen_music.py`, que toca la partitura con el banco de instrumentos GeneralUser GS de S. Christian Collins (libre para música propia).

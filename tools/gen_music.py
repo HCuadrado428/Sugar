@@ -63,7 +63,8 @@ class Score:
 
 # ============ El Tamborilero: 12/8, re menor. Tambores, bongos y congas por delante ============
 def drummer(stage):
-    S = Score(.5, 64); T = 1 / 3; B = range(16)                       # 16 compases de 4 pulsos en tresillos, 32 s
+    lvl, stage = stage, 3                                              # el tema completo suena desde la fase 1
+    S = Score(.5 if lvl < 3 else .44, 64); T = 1 / 3; H = 1 / 6; B = range(16)                       # 16 compases de 4 pulsos en tresillos, 32 s
     prog = [38, 38, 34, 36, 38, 38, 34, 33] * 2                        # Re Re Sib Do | Re Re Sib La
     S.hits(TAIKO, 45, "X.....x..x..", T, B, 4, 120); S.hits(ORCH, C_BD, "X.....x.....", T, B, 4, 115)
     S.hits(KIT, BONGO_H, "..xo.x..xo.x", T, B, 4, 105); S.hits(KIT, BONGO_L, "o....o.o...o", T, B, 4, 100)
@@ -92,11 +93,19 @@ def drummer(stage):
             for at, k, d in mel:
                 S.note(HORN, at + rep, k, d, 110); S.note(TBN, at + rep, k - 12, d, 95)
                 if top: S.note(CHOIR, at + rep, k + 12, d, 85); S.note(TPT, at + rep, k, d, 90)
-    S.render(f"echo_drummer_{stage}")
+    if lvl >= 2:                                                       # fase 2: bongos y congas al doble (seisillos)
+        S.hits(KIT, BONGO_H, "x.xoxox.xoxox.xoxox.xoxo", H, B, 4, 100); S.hits(KIT, CONGA_H, "..x...x.x...x.x...x.x.x.", H, B, 4, 95)
+        S.hits(TAIKO, 50, "x..x.x..x.xx", T, B, 4, 110)
+    if lvl >= 3:                                                       # fase 3: más rápido y con todos los tambores doblando
+        S.hits(TAIKO, 43, "X.xxX.xxX.xxX.xxX.xxXxXx", H, B, 4, 122); S.hits(KIT, BONGO_L, "o.xo.xo.xo.xo.xo.xo.xoxx", H, B, 4, 100)
+        S.hits(TOM, 45, "x.x.xxx.x.xxXxXxXxXXXXXX", H, (3, 7, 11, 15), 4, 118); S.hits(TIMP, 38, "X..x..X..xxx", T, B, 4, 105)
+        for b in (2, 6, 10, 14): S.note(ORCH, b * 4, C_CYM, 4, 105)
+    S.render(f"echo_drummer_{lvl}")
 
 # ============ Sierpe de Magma: 4/4 rápido, mi frigio. Cuerdas en ostinato, metales y timbales ============
 def serpent(stage):
-    S = Score(.4, 64); B = range(16)                                   # 150 pulsos/min, 16 compases, 25,6 s
+    lvl, stage = stage, 3
+    S = Score(.4 if lvl < 3 else .37, 64); B = range(16)                                   # 150 pulsos/min, 16 compases, 25,6 s
     prog = [40, 40, 41, 40, 40, 40, 43, 41, 45, 45, 43, 41, 40, 41, 43, 47]
     minor = lambda r: [r, r + 3, r + 7] if r in (40, 45, 47) else [r, r + 4, r + 7]
     for b, r in enumerate(prog):
@@ -124,11 +133,18 @@ def serpent(stage):
         for at, k, d in mel:
             S.note(HORN, at, k, d, 115); S.note(TPT, at, k + 12, d, 100 if at >= 32 else 0.1)
             S.note(CHOIR, at, k + 12, d, 85)
-    S.render(f"magma_serpent_{stage}")
+    if lvl >= 2:                                                       # fase 2: bongos y timbales doblan
+        S.hits(KIT, BONGO_H, "xoxxxoxxxoxxxoxx", .25, B, 4, 90); S.hits(KIT, CONGA_H, "..x...x...x..x.x", .25, B, 4, 90)
+        S.hits(TIMP, 40, "x.x.x.x.x.x.x.xx", .25, (1, 5, 9, 13), 4, 105)
+    if lvl >= 3:                                                       # fase 3: más rápido, taikos a semicorcheas y platos
+        S.hits(TAIKO, 45, "XxxxXxxxXxxxXxXx", .25, B, 4, 112); S.hits(TOM, 47, "x.xxx.xxXxXxXXXX", .25, (3, 11), 4, 115)
+        for b in (2, 6, 10, 14): S.note(ORCH, b * 4, C_CYM, 4, 105)
+    S.render(f"magma_serpent_{lvl}")
 
 # ============ Gran Bestia de Ceniza: marcha lenta y pesada, do menor. Metales graves y pisotones ============
 def beast(stage):
-    S = Score(.625, 64); B = range(16)                                 # 96 pulsos/min, 16 compases, 40 s
+    lvl, stage = stage, 3
+    S = Score(.625 if lvl < 3 else .56, 64); B = range(16)                                 # 96 pulsos/min, 16 compases, 40 s
     prog = [36, 36, 32, 34] * 4                                        # Do Do Lab Sib
     riff = [(0, 0, .75), (1, 0, .5), (1.5, 3, .5), (2, 0, .75), (3, 6, .5), (3.5, 5, .5)]
     for b, r in enumerate(prog):
@@ -158,6 +174,13 @@ def beast(stage):
                 S.note(BRASS, at + rep, k, d, 110); S.note(HORN, at + rep, k, d, 105)
                 if rep: S.note(CHOIR, at + rep, k + 12, d, 90); S.note(TPT, at + rep, k + 12, d, 90)
         S.hits(TOM, 38, "X.x.X.x.XxXxXXXX", .25, (15,), 4, 120)
-    S.render(f"ash_beast_{stage}")
+    if lvl >= 2:                                                       # fase 2: bongos y congas a semicorcheas
+        S.hits(KIT, BONGO_H, "x.xxx.xxx.xxxxxx", .25, B, 4, 92); S.hits(KIT, CONGA_H, "..x..x....x..x.x", .25, B, 4, 92)
+        S.hits(TAIKO, 45, "....x..x....x.xx", .25, B, 4, 108)
+    if lvl >= 3:                                                       # fase 3: más rápido, tambores doblando y más timbal
+        S.hits(TAIKO, 43, "X.xxX.xxX.xxXxXx", .25, B, 4, 118); S.hits(TIMP, 36, "X..x..x.X..x.xxx", .25, B, 4, 108)
+        S.hits(TOM, 43, "x.xxx.xxXxXxXXXX", .25, (3, 7, 11), 4, 115)
+        for b in (2, 6, 10, 14): S.note(ORCH, b * 4, C_CYM, 4, 105)
+    S.render(f"ash_beast_{lvl}")
 
 for st in (1, 2, 3): drummer(st); serpent(st); beast(st)
