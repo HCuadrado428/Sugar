@@ -21,18 +21,35 @@ C_BD, C_SD, C_CYM = 36, 38, 57          # kit orquestal: bombo de concierto, caj
 class Score:
     def __init__(self, beat, beats):
         self.beat, self.beats, self.ev = beat, beats, []
-    def note(self, ch, at, key, dur, vel):
+        self.rng = np.random.default_rng(11)
+    def note(self, ch, at, key, dur, vel, late=0.0):
+        """Toque humano: cada nota entra unas milésimas antes o después y con algo más o menos de fuerza."""
+        drum = ch in (TAIKO, TIMP, TOM, KIT, ORCH)
+        jit = self.rng.normal(0, .006 if drum else .012) + late       # igual en las dos vueltas, para que el bucle enlace
+        if at * self.beat + jit < 0: jit = abs(jit)                   # nada entra antes del primer pulso
+        v = vel if vel < 2 else vel * (1 + self.rng.normal(0, .09 if drum else .05))
         for rep in (0, 1):
-            t0 = (at + rep * self.beats) * self.beat
-            self.ev.append((t0, 1, ch, key, int(max(1, min(127, vel)))))
-            self.ev.append((t0 + dur * self.beat - .005, 0, ch, key, 0))
+            t0 = (at + rep * self.beats) * self.beat + jit
+            self.ev.append((t0, 1, ch, key, int(max(1, min(127, v)))))
+            self.ev.append((t0 + max(.05, dur * self.beat - .005), 0, ch, key, 0))
     def chord(self, ch, at, keys, dur, vel):
-        for k in keys: self.note(ch, at, k, dur, vel)
+        for i, k in enumerate(sorted(keys)): self.note(ch, at, k, dur, vel, late=i * .012)   # las voces no entran a la vez
+    def breathe(self):
+        """Dinámica: cuerdas, metales y coro crecen hacia el centro de cada frase de 4 compases y se relajan al final."""
+        for ch in (BASS, TREM, HORN, TBN, CHOIR, STR, TUBA, BRASS, TPT):
+            drift = self.rng.uniform(0, 6.28)
+            for i in range(int(self.beats * 2 * 2)):
+                at = i / 2
+                x = (at % 16) / 16
+                val = 88 + 34 * np.sin(np.pi * x) ** 1.5 + 5 * np.sin(at * .37 + drift)
+                self.ev.append((at * self.beat, -1, ch, 11, int(max(40, min(127, val)))))
     def hits(self, ch, key, pattern, step, bars, bar_beats, vel=100):
         """pattern: 'X' fuerte, 'x' medio, 'o' suave, '.' silencio; un carácter por paso."""
+        roll = ch == TOM                                # los redobles crecen hacia el golpe final
         for b in bars:
             for i, c in enumerate(pattern):
                 v = {"X": 1.0, "x": .72, "o": .45}.get(c)
+                if v and roll: v *= .6 + .5 * i / max(1, len(pattern) - 1)
                 if v: self.note(ch, b * bar_beats + i * step, key, step * .9, vel * v)
     def render(self, name):
         s = tinysoundfont.Synth(samplerate=SR); sf = s.sfload(SF2)
@@ -40,12 +57,15 @@ class Score:
             s.program_select(ch, sf, 0, prog); s.control_change(ch, 7, vol); s.control_change(ch, 10, pan)
         s.program_select(KIT, sf, 128, 0, True); s.control_change(KIT, 7, 120)
         s.program_select(ORCH, sf, 128, 48, True); s.control_change(ORCH, 7, 127)
+        self.breathe()
         n = int(round(self.beats * self.beat * SR)); total = 2 * n + 4 * SR
         out = np.zeros((total, 2), np.float32); pos = 0
         for t0, on, ch, key, vel in sorted(self.ev, key=lambda e: (e[0], e[1])):
             i = min(total, int(t0 * SR))
             if i > pos: out[pos:i] = np.frombuffer(s.generate(i - pos), np.float32).reshape(-1, 2); pos = i
-            (s.noteon(ch, key, vel) if on else s.noteoff(ch, key))
+            if on < 0: s.control_change(ch, key, vel)
+            elif on: s.noteon(ch, key, vel)
+            else: s.noteoff(ch, key)
         if pos < total: out[pos:] = np.frombuffer(s.generate(total - pos), np.float32).reshape(-1, 2)
         # Sala de conciertos: respuesta de ruido que se apaga en 2,4 s, más oscura que el sonido directo
         rng = np.random.default_rng(3); m = int(2.4 * SR); b, a = butter(2, 3500 / (SR / 2))
