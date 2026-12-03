@@ -672,9 +672,14 @@ public class SugarGameTests {
             float hp = boss.getHealth();
             for (BlockPos t : lit) helper.assertTrue(com.sugar.block.BossTotemBlock.hit(level, t, data, 15, null), "El tótem no se rompe");
             helper.assertTrue(boss.getHealth() < hp, "Romper tótems no le quita vida");
+            BlockPos broken = lit.get(0);
+            helper.assertTrue(level.getBlockState(broken).getValue(com.sugar.block.BossTotemBlock.BUILD) == 0, "El tótem roto no queda en escombros");
+            level.getBlockState(broken).tick(level, broken, level.random);
+            helper.assertTrue(level.getBlockState(broken).getValue(com.sugar.block.BossTotemBlock.BUILD) == 1, "El tótem no se reconstruye");
             boss.debugTotems();
             TempleService.reset(server, data);
             helper.assertTrue(totems.stream().noneMatch(t -> level.getBlockState(t).getValue(com.sugar.block.BossTotemBlock.CHARGED)), "El reset no apaga los tótems");
+            helper.assertTrue(totems.stream().allMatch(t -> com.sugar.block.BossTotemBlock.whole(level.getBlockState(t))), "El reset no rehace los tótems");
             helper.assertTrue(data.progressMask == 0 && !data.active && !data.open && data.keys == 0, "El reset no borra el progreso");
             helper.assertTrue(!doorOpen.test(com.sugar.temple.TempleObjectives.ENTRANCE), "El reset no cierra la entrada");
             helper.assertTrue(!doorOpen.test(cage), "El reset no cierra las jaulas");

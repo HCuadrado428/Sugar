@@ -348,6 +348,7 @@ public abstract class SugarBoss extends Monster {
 
     private void startChannel(ServerLevel level, TempleData data) {
         List<net.minecraft.core.BlockPos> all = new java.util.ArrayList<>(TempleService.positionsOf(level, data, com.sugar.block.BossTotemBlock.class));
+        all.removeIf(p -> !com.sugar.block.BossTotemBlock.whole(level.getBlockState(p)));    // los que se están reconstruyendo no sirven
         if (all.isEmpty()) return;
         Collections.shuffle(all, new java.util.Random(getRandom().nextLong()));
         int k = Math.min(all.size(), 2 + scaledPlayers() / 12);

@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "sugar:block/boss_totem_magma",
-    "side": "sugar:block/boss_totem_magma",
-    "top": "sugar:block/boss_totem_magma_top"
+    "particle": "sugar:block/boss_totem_echo",
+    "side": "sugar:block/boss_totem_echo",
+    "top": "sugar:block/boss_totem_echo_top"
   },
   "elements": [
     {
@@ -71,8 +71,7 @@
             13,
             13
           ],
-          "texture": "#top",
-          "cullface": "down"
+          "texture": "#top"
         }
       }
     }
