@@ -16,7 +16,7 @@ import java.util.function.Supplier;
 
 /** Canal de red del mod. Por ahora solo lleva la sacudida de pantalla. */
 public final class SugarNetwork {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(SugarMod.id("main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -24,6 +24,8 @@ public final class SugarNetwork {
         CHANNEL.registerMessage(0, ShakePacket.class, ShakePacket::encode, ShakePacket::decode, ShakePacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(1, WavePacket.class, WavePacket::encode, WavePacket::decode, WavePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3, MusicPacket.class, MusicPacket::encode, MusicPacket::decode, MusicPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(2, ShaderPacket.class, ShaderPacket::encode, ShaderPacket::decode, ShaderPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
@@ -85,6 +87,23 @@ public final class SugarNetwork {
         static void handle(ShaderPacket p, Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.sugar.client.ShaderCompat.handle(p.mode)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Tema del jefe: boss = id de la entidad (magma_serpent...), stage 1-3, o 0 para parar. */
+    public static void music(ServerPlayer player, String boss, int stage) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new MusicPacket(boss, stage));
+    }
+
+    public record MusicPacket(String boss, int stage) {
+        static void encode(MusicPacket p, FriendlyByteBuf buf) { buf.writeUtf(p.boss); buf.writeVarInt(p.stage); }
+
+        static MusicPacket decode(FriendlyByteBuf buf) { return new MusicPacket(buf.readUtf(), buf.readVarInt()); }
+
+        static void handle(MusicPacket p, Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.sugar.client.BossMusic.handle(p.boss, p.stage)));
             ctx.get().setPacketHandled(true);
         }
     }

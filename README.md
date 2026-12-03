@@ -231,3 +231,7 @@ Mientras un templo está en marcha, todos juegan con el mismo equipo. Al empezar
 - Lo ganado dentro (martillo, bombas, Lente, recompensas) se conserva.
 - Las piezas del kit no se pueden tirar, no caen al morir y desaparecen del inventario fuera del evento.
 - Los extras se cambian con un datapack en `data/sugar/loot_tables/kits/evento.json`. Se desactiva con `kitDelEvento = false` en `config/sugar-common.toml`.
+
+## Música de los jefes
+
+Cada jefe tiene su tema, compuesto para el mod, con un bucle por fase: al pasar de fase entran más instrumentos. El del Tamborilero es casi todo percusión. Suena solo a quien está en la pelea, con el volumen de «Discos/Bloques musicales», y para al caer el jefe. Cada jugador puede quitarlo con `temaDeLosJefes = false` en `config/sugar-client.toml`. Los bucles se generan con `gen_music.py`.

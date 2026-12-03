@@ -263,6 +263,35 @@ public abstract class SugarBoss extends Monster {
         super.die(source);
     }
 
+    // ---------- Música ----------
+
+    private final Map<UUID, Integer> musicSent = new java.util.HashMap<>();
+
+    /** Dice a cada jugador de la pelea qué bucle debe sonar (uno por fase); 0 lo para. Quien se va deja de oírlo. */
+    private void music(ServerLevel level, int stage) {
+        String id = net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(getType()).getPath();
+        List<ServerPlayer> here = stage == 0 ? List.of() : templeData().map(d -> TempleService.playersInside(level, d))
+                .orElseGet(() -> level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(48)));
+        java.util.Set<UUID> now = new java.util.HashSet<>();
+        for (ServerPlayer p : here) {
+            now.add(p.getUUID());
+            Integer sent = musicSent.put(p.getUUID(), stage);
+            if (sent == null || sent != stage) com.sugar.net.SugarNetwork.music(p, id, stage);
+        }
+        musicSent.keySet().removeIf(u -> {
+            if (now.contains(u)) return false;
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(u);
+            if (p != null) com.sugar.net.SugarNetwork.music(p, id, 0);
+            return true;
+        });
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (level() instanceof ServerLevel ml) music(ml, 0);
+        super.remove(reason);
+    }
+
     // ---------- Tótems ----------
 
     private static String totemName(TempleType type) {
@@ -392,6 +421,7 @@ public abstract class SugarBoss extends Monster {
         super.customServerAiStep();
         if (!scaledOnce || tickCount % 200 == 0) rescale();
         if (stageLock > 0) stageLock--;
+        if (tickCount % 20 == 1 && level() instanceof ServerLevel ml) music(ml, isAlive() ? Math.max(1, Math.min(3, stage())) : 0);
         if (!inIntro() && isAlive() && level() instanceof ServerLevel tl) templeData().ifPresent(d -> totems(tl, d));
         if (!inIntro() && stage < 3 && isAlive() && level() instanceof ServerLevel sl
                 && getHealth() / getMaxHealth() <= (stage == 1 ? 0.66F : 0.33F)) advanceStage(sl);

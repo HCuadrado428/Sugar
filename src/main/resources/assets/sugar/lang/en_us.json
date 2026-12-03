@@ -73,5 +73,6 @@
   "item.sugar.gem_drummer": "Drummer Gem",
   "item.sugar.gem_drummer.desc": "Admin gem: the Drummer has fallen",
   "block.sugar.boss_totem": "Boss Totem",
-  "block.sugar.stone_bumper": "Stone Bumper"
+  "block.sugar.stone_bumper": "Stone Bumper",
+  "subtitles.sugar.boss_music": "Boss theme plays"
 }
