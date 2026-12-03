@@ -315,6 +315,8 @@ public class AshBeast extends SugarBoss implements GeoEntity {
                 if (timer == 1 && stage() >= 3 && extraRolls == 0 && random.nextInt(2) == 0) extraRolls = 1;
                 if (target != null) turnTo(target.getX() - getX(), target.getZ() - getZ(), 12);
                 if (timer == 1) level.playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 2.0F, 0.5F);
+                // Aviso: una línea de polvo en el suelo marca hacia dónde va a salir rodando
+                if (timer % 2 == 0) pathLine(level, target != null ? new Vec3(target.getX() - getX(), 0, target.getZ() - getZ()).normalize() : forward(), 22);
                 if (timer >= CURL_TIME) {
                     rollDir = target != null ? new Vec3(target.getX() - getX(), 0, target.getZ() - getZ()).normalize() : forward();
                     setPhase(ROLLING);
@@ -535,6 +537,7 @@ public class AshBeast extends SugarBoss implements GeoEntity {
         d = new Vec3(d.x, 0, d.z).normalize();
         rollDir = new Vec3(d.x * Math.cos(jitter) - d.z * Math.sin(jitter), 0, d.x * Math.sin(jitter) + d.z * Math.cos(jitter)).normalize();
         if (bounces == 1) firstBounce = rollDir;
+        pathLine(level, rollDir, 14);   // tras cada rebote se ve un instante la nueva dirección
         setPos(getX() + normal.x * 0.3, getY(), getZ() + normal.z * 0.3);
 
         if (bumper != null) {
@@ -557,6 +560,17 @@ public class AshBeast extends SugarBoss implements GeoEntity {
                 }
             }
             setDeltaMovement(rollDir.scale(0.4).add(0, 0.2, 0));
+        }
+    }
+
+    /** Línea de aviso a ras de suelo desde la Bestia en una dirección; se corta al llegar a una pared. */
+    private void pathLine(ServerLevel level, Vec3 dir, int length) {
+        for (double d = getBbWidth() / 2; d < length; d += 0.75) {
+            double x = getX() + dir.x * d, z = getZ() + dir.z * d;
+            BlockPos bp = BlockPos.containing(x, getY() + 0.5, z);
+            if (!level.getBlockState(bp).getCollisionShape(level, bp).isEmpty()) break;
+            level.sendParticles(ParticleTypes.CLOUD, x, getY() + 0.15, z, 1, 0.05, 0, 0.05, 0);
+            if (((int) (d * 4)) % 6 == 0) level.sendParticles(ParticleTypes.CRIT, x, getY() + 0.3, z, 1, 0.1, 0, 0.1, 0);
         }
     }
 

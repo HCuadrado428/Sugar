@@ -89,6 +89,12 @@ public final class SugarCommands {
                     return ok(c, "Vestíbulo de " + data.type.id() + " fijado en " + data.lobby.toShortString());
                 })))
                 .then(Commands.literal("info").then(temple().executes(SugarCommands::info)))
+                .then(Commands.literal("check").then(temple().executes(c -> {
+                    TempleData data = data(c);
+                    var lv = level(c, data);
+                    c.getSource().sendSuccess(() -> com.sugar.temple.TempleCheck.report(lv, data), false);
+                    return com.sugar.temple.TempleCheck.run(lv, data).stream().allMatch(l -> l.have() >= l.min() && l.have() <= l.max()) ? 1 : 0;
+                })))
                 .then(Commands.literal("remove").then(temple().executes(c -> {
                     TempleType type = type(c);
                     TempleSavedData.get(c.getSource().getServer()).remove(type);

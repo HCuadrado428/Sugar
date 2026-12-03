@@ -71,7 +71,17 @@ public final class BossRewards {
             int pct = total > 0 ? Math.round(e.getValue() / total * 100) : 0;
             msg.append(Component.literal("\n  " + (i + 1) + ". " + name + " — " + pct + "% del daño").withStyle(ChatFormatting.YELLOW));
         }
+        boss.templeData().ifPresent(d -> msg.append(Component.literal("\n  Tiempo del templo: "
+                + com.sugar.temple.TempleService.elapsed((net.minecraft.server.level.ServerLevel) boss.level(), d)).withStyle(ChatFormatting.AQUA)));
         server.getPlayerList().broadcastSystemMessage(msg, false);
+        // A cada participante, su propio resultado
+        for (int i = 0; i < ranking.size(); i++) {
+            ServerPlayer p = server.getPlayerList().getPlayer(ranking.get(i).getKey());
+            if (p == null) continue;
+            int pct = total > 0 ? Math.round(ranking.get(i).getValue() / total * 100) : 0;
+            p.sendSystemMessage(Component.literal("Tu parte: puesto " + (i + 1) + " de " + ranking.size() + " · " + pct + "% del daño")
+                    .withStyle(ChatFormatting.GRAY));
+        }
     }
 
     private static void give(MinecraftServer server, ServerPlayer player, ResourceLocation tableId) {
