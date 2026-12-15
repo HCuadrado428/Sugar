@@ -96,7 +96,7 @@ public class BossTotemBlock extends TempleBlock {
 
     /** Golpes necesarios para romper un tótem: más cuantos más jugadores hay dentro. */
     public static int needed(ServerLevel level, TempleData data) {
-        return Math.min(15, 3 + TempleService.playersInside(level, data).size() / 10);
+        return Math.min(15, 3 + TempleService.fightersInside(level, data).size() / 10);
     }
 
     public static void charge(ServerLevel level, BlockPos pos, boolean charged) {

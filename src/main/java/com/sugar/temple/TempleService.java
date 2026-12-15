@@ -297,6 +297,17 @@ public final class TempleService {
         return list;
     }
 
+    /**
+     * Los que cuentan como jugadores del evento: los de dentro que no están en creativo (los admins que vigilan
+     * no suben la dificultad ni hacen falta para el quórum). Si solo hay gente en creativo, cuentan ellos,
+     * para que un admin pueda probar el templo a solas.
+     */
+    public static List<ServerPlayer> fightersInside(ServerLevel level, TempleData data) {
+        List<ServerPlayer> all = playersInside(level, data);
+        List<ServerPlayer> fighters = all.stream().filter(p -> !p.isCreative()).toList();
+        return fighters.isEmpty() ? all : fighters;
+    }
+
     public static void trySetCheckpoint(ServerPlayer player, BlockPos stonePos) {
         TempleSavedData saved = TempleSavedData.get(player.getServer());
         saved.findAt(player.level().dimension(), stonePos).ifPresent(data -> {

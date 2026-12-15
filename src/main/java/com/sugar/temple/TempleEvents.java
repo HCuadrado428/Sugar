@@ -91,7 +91,7 @@ public final class TempleEvents {
         }
         int litTotal = 0;
         // Con mucha gente hacen falta más placas: 4 hasta 10 jugadores, luego una más cada 7 (8 con 38 o más)
-        int inside = TempleService.playersInside(level, data).size();
+        int inside = TempleService.fightersInside(level, data).size();
         int needed = 4 + Math.max(0, inside - 10) / 7;
         for (Map.Entry<Integer, List<BlockPos>> e : byChannel.entrySet()) {
             int channel = e.getKey();
@@ -145,7 +145,7 @@ public final class TempleEvents {
     private static void lairQuorum(ServerLevel level, TempleData data) {
         if (data.altar == null || !data.isDone(TempleObjectives.V_BOSS_DOOR)
                 || data.isDone(TempleObjectives.BELL) || data.summonCountdown > 0 || TempleService.findBoss(level, data) != null) return;
-        List<ServerPlayer> inside = TempleService.playersInside(level, data);
+        List<ServerPlayer> inside = TempleService.fightersInside(level, data);
         if (inside.isEmpty()) return;
         long inLair = inside.stream().filter(p -> inLair(data, p.blockPosition())).count();
         if (inLair < Math.max(1, Math.ceil(inside.size() * 0.6))) return;

@@ -677,7 +677,43 @@ public class SugarGameTests {
             level.getBlockState(broken).tick(level, broken, level.random);
             helper.assertTrue(level.getBlockState(broken).getValue(com.sugar.block.BossTotemBlock.BUILD) == 1, "El tótem no se reconstruye");
             boss.debugTotems();
+
+            // ---- Jugadores conectados de verdad (simulados): kit, admins en creativo, gemas, muerte y desconexión ----
+            net.minecraft.world.phys.Vec3 in = net.minecraft.world.phys.Vec3.atBottomCenterOf(data.altar.offset(4, 1, 0));
+            var diamond = net.minecraft.world.item.Items.DIAMOND;
+            var sword = net.minecraft.world.item.Items.NETHERITE_SWORD;
+            ServerPlayer p1 = mockPlayer(level, "sugar_p1", false, in), admin = mockPlayer(level, "sugar_admin", true, in), p3 = mockPlayer(level, "sugar_p3", false, in);
+            for (ServerPlayer pl : new ServerPlayer[]{p1, p3}) { pl.getInventory().clearContent(); pl.getInventory().add(new net.minecraft.world.item.ItemStack(diamond, 5)); }
+            helper.assertTrue(TempleService.playersInside(level, data).size() == 3, "Jugadores dentro: " + TempleService.playersInside(level, data).size());
+            helper.assertTrue(TempleService.fightersInside(level, data).size() == 2, "El admin en creativo cuenta como jugador");
+            com.sugar.temple.KitService.sync(server);
+            helper.assertTrue(com.sugar.temple.KitService.hasKit(p1) && com.sugar.temple.KitService.hasKit(p3), "Los jugadores no reciben el kit al estar en el evento");
+            helper.assertTrue(!com.sugar.temple.KitService.hasKit(admin), "El admin en creativo recibe el kit");
+            helper.assertTrue(p1.getInventory().countItem(sword) == 1 && p1.getInventory().countItem(diamond) == 0, "El kit no sustituye al inventario");
+            // Gemas: solo para el admin en creativo
+            helper.assertTrue(TempleService.giveGems(level, data) == 1, "Las gemas no van solo a los de creativo");
+            helper.assertTrue(admin.getInventory().countItem(com.sugar.registry.ModItems.GEM_BEAST.get()) == 1, "El admin no recibe la Gema de la Bestia");
+            // Desconectarse con el kit puesto: recupera su inventario antes de guardarse
+            server.getPlayerList().remove(p1);
+            helper.assertTrue(!com.sugar.temple.KitService.hasKit(p1) && p1.getInventory().countItem(diamond) == 5 && p1.getInventory().countItem(sword) == 0,
+                    "Al desconectarse no recupera su inventario");
+            // Morir con el kit: las piezas no caen al suelo y al reaparecer vuelve a tenerlo
+            p3.hurt(level.damageSources().genericKill(), Float.MAX_VALUE);
+            helper.assertTrue(p3.isDeadOrDying(), "El jugador simulado no muere");
+            helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(data.altar).inflate(12),
+                    it -> com.sugar.temple.KitService.isKitItem(it.getItem())).isEmpty(), "Las piezas del kit caen al morir");
+            com.sugar.temple.KitService.sync(server);
+            helper.assertTrue(com.sugar.temple.KitService.hasKit(p3), "Se le devuelve el inventario estando muerto");
+            ServerPlayer p3b = server.getPlayerList().respawn(p3, false);
+            helper.assertTrue(com.sugar.temple.KitService.hasKit(p3b) && p3b.getInventory().countItem(sword) == 1
+                    && p3b.getInventory().armor.get(2).is(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE), "Al reaparecer no vuelve a tener el kit");
             TempleService.reset(server, data);
+            // Fin del evento: quien seguía con el kit recupera lo suyo
+            com.sugar.temple.KitService.sync(server);
+            helper.assertTrue(!com.sugar.temple.KitService.hasKit(p3b) && p3b.getInventory().countItem(diamond) == 5 && p3b.getInventory().countItem(sword) == 0,
+                    "Al terminar el evento no recupera su inventario");
+            server.getPlayerList().remove(p3b);
+            server.getPlayerList().remove(admin);
             helper.assertTrue(totems.stream().noneMatch(t -> level.getBlockState(t).getValue(com.sugar.block.BossTotemBlock.CHARGED)), "El reset no apaga los tótems");
             helper.assertTrue(totems.stream().allMatch(t -> com.sugar.block.BossTotemBlock.whole(level.getBlockState(t))), "El reset no rehace los tótems");
             helper.assertTrue(data.progressMask == 0 && !data.active && !data.open && data.keys == 0, "El reset no borra el progreso");
@@ -689,5 +725,18 @@ public class SugarGameTests {
             for (int[] c : forced) level.setChunkForced(c[0], c[1], false);
             helper.succeed();
         });
+    }
+
+    /** Un jugador conectado de mentira: entra en la lista de jugadores del servidor como uno real, sin cliente detrás. */
+    private static ServerPlayer mockPlayer(ServerLevel level, String name, boolean creative, net.minecraft.world.phys.Vec3 at) {
+        var server = level.getServer();
+        ServerPlayer p = new ServerPlayer(server, level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), name));
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+        channel.attr(net.minecraft.network.Connection.ATTRIBUTE_PROTOCOL).set(net.minecraft.network.ConnectionProtocol.PLAY);
+        server.getPlayerList().placeNewPlayer(connection, p);
+        p.setGameMode(creative ? net.minecraft.world.level.GameType.CREATIVE : net.minecraft.world.level.GameType.SURVIVAL);
+        p.teleportTo(level, at.x, at.y, at.z, 0, 0);
+        return p;
     }
 }

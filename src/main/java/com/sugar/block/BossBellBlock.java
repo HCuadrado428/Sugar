@@ -58,7 +58,7 @@ public class BossBellBlock extends TempleBlock {
             player.displayClientMessage(Component.literal("La campana ya ha sonado.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), true);
             return InteractionResult.CONSUME;
         }
-        List<ServerPlayer> inside = TempleService.playersInside(sl, data);
+        List<ServerPlayer> inside = TempleService.fightersInside(sl, data);
         long near = inside.stream().filter(p -> p.blockPosition().closerThan(pos, GATHER_RADIUS)).count();
         int needed = Math.max(1, (int) Math.ceil(inside.size() * QUORUM));
         if (near < needed) {

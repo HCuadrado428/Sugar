@@ -87,7 +87,7 @@ public class GuardianNestBlock extends TempleBlock {
     public static void trigger(ServerLevel level, BlockPos pos, BlockState state, TempleData data) {
         level.setBlock(pos, state.setValue(TRIGGERED, true), Block.UPDATE_CLIENTS);
         int kind = state.getValue(KIND);
-        int extra = TempleService.playersInside(level, data).size() / 15;
+        int extra = TempleService.fightersInside(level, data).size() / 15;
         int n = (kind == 3 ? 2 : 2) + extra;
         for (int i = 0; i < n; i++) {
             Mob mob = create(level, kind, data.type);

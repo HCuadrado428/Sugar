@@ -39,7 +39,7 @@ public final class BossRewards {
             if (p != null && total > 0 && e.getValue() / total >= minShare) participants.add(p);
         }
         if (SugarConfig.PRESENCE_COUNTS.get()) {
-            boss.templeData().ifPresent(data -> participants.addAll(TempleService.playersInside(level, data)));
+            boss.templeData().ifPresent(data -> participants.addAll(TempleService.fightersInside(level, data)));
         }
 
         // Ranking de daño

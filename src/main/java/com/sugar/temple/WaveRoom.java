@@ -121,7 +121,7 @@ public final class WaveRoom {
         com.sugar.entity.TempleMiniBoss m = (data.type == TempleType.CENIZA ? ModEntities.NEST_MATRIARCH.get() : ModEntities.ECHO_KNIGHT.get()).create(level);
         if (m == null) return null;
         m.moveTo(altar.getX() + 0.5, altar.getY() + 0.1, altar.getZ() + 4.5, 180, 0);
-        m.scaleFor(TempleService.playersInside(level, data).size());
+        m.scaleFor(TempleService.fightersInside(level, data).size());
         m.addTag(TAG);
         level.addFreshEntity(m);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, m.getX(), m.getY() + 1, m.getZ(), 40, 0.8, 1.2, 0.8, 0.05);
@@ -134,7 +134,7 @@ public final class WaveRoom {
         com.sugar.entity.ForgeForeman f = ModEntities.FORGE_FOREMAN.get().create(level);
         if (f == null) return null;
         f.moveTo(altar.getX() + 0.5, altar.getY() + 0.1, altar.getZ() + 4.5, 180, 0);
-        f.scaleFor(TempleService.playersInside(level, data).size());
+        f.scaleFor(TempleService.fightersInside(level, data).size());
         f.addTag(TAG);
         level.addFreshEntity(f);
         level.sendParticles(ParticleTypes.LAVA, f.getX(), f.getY() + 1, f.getZ(), 30, 0.8, 0.8, 0.8, 0.2);
@@ -144,7 +144,7 @@ public final class WaveRoom {
     }
 
     private static void spawnWave(ServerLevel level, TempleData data, State s) {
-        int players = Math.max(1, TempleService.playersInside(level, data).size());
+        int players = Math.max(1, TempleService.fightersInside(level, data).size());
         int count = Math.min(36, 4 + (int) (players * 0.6) + s.wave * 2);     // 25 jugadores: 19-23; 50: 34-36
         List<EntityType<? extends Mob>> types = roster(data.type, s.wave);
         s.spawned = 0;

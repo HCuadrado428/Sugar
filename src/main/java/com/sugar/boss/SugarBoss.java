@@ -194,7 +194,7 @@ public abstract class SugarBoss extends Monster {
         Optional<TempleData> data = templeData();
         int count;
         if (data.isPresent()) {
-            count = TempleService.playersInside(serverLevel, data.get()).size();
+            count = TempleService.fightersInside(serverLevel, data.get()).size();
         } else {
             double r = SugarConfig.SCALING_RADIUS.get();
             count = serverLevel.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(r),
